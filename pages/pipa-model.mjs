@@ -113,3 +113,26 @@ export function washingCsv(s,month,people={}){
  const rows=snapshotRows(s,month).map(({job:j,visit:v,status})=>{const team=s.teams.find(t=>t.id===(j?.team_id||v?.team_id));return [month,team?.name||j?.team_id||v?.team_id,j?.service_date,v?.service_date,j?.sequence,v?.title||j?.title,j?.location,v?.location,v?.neighborhood||j?.neighborhood,v?.target||j?.target,statusLabels[status]||status,j?.priority,v?.driver||team?.driver,v?.vehicle||team?.vehicle,v?.helpers,v?.responsible,v?.headcount,brasilia(v?.started_at),brasilia(v?.finished_at),v?.started_at&&v.finished_at?Math.round((new Date(v.finished_at)-new Date(v.started_at))/60000):null,v?.water_liters,v?.refills,j?.notes,v?.notes,v?.photo_justification,v?.photos_before.join(' | '),v?.photos_after.join(' | '),v?.latitude,v?.longitude,v?.accuracy_m,brasilia(v?.location_captured_at),v?.latitude!==null&&v?.latitude!==undefined?'https://www.google.com/maps/search/?api=1&query='+v.latitude+','+v.longitude:'',j?.id,v?.id,j?.source_file,j?.source_ref,j?.published?'Sim':'Não',j?.cancelled?'Sim':'Não',brasilia(v?.created_at||j?.created_at),brasilia(v?.updated_at||j?.updated_at),who(v?.author_id||j?.author_id),who(v?.updated_by),j?.return_of||''];});
  return '\ufeff'+[csvHeaders,...rows].map(row=>row.map(cell).join(';')).join('\r\n');
 }
+// Tempo das equipes: duração de cada lavagem (Iniciar → Finalizar) no mês, pela data da execução.
+// Tempos abaixo de 5 min ou acima de 6 h quase sempre indicam botão tocado fora de hora (início no fim do serviço
+// ou término esquecido), assim como o registro iniciado em outro dia que não o da execução; ficam listados
+// para conferência e fora das médias.
+export const TIME_MIN=5,TIME_MAX=360;
+export function plannedArea(notes){const m=String(notes??'').match(/[ÁA]rea (?:prevista|compartilhada)[^\d]*([\d.]+(?:,\d+)?)\s*m/i);if(!m)return null;const n=Number(m[1].replace(/\./g,'').replace(',','.'));return Number.isFinite(n)&&n>0?n:null;}
+export function teamTimes(s,month){
+ const jobs=new Map(s.jobs.map(j=>[j.id,j]));
+ return s.teams.map(team=>{
+  const items=s.visits.filter(v=>v.team_id===team.id&&v.service_date.startsWith(month)&&['completed','partial'].includes(v.status)&&v.started_at&&v.finished_at).map(v=>{
+   const minutes=Math.round((new Date(v.finished_at).getTime()-new Date(v.started_at).getTime())/60000);
+   const job=v.job_id?jobs.get(v.job_id):null;
+   const startDay=brasilia(v.started_at).slice(0,10),reason=minutes<TIME_MIN?'Muito curto':minutes>TIME_MAX?'Muito longo':startDay!==v.service_date?'Iniciado em outro dia ('+startDay.split('-').reverse().slice(0,2).join('/')+')':'';
+   return {visit:v,job,minutes,area:plannedArea(job?.notes),valid:!reason,reason};
+  }).sort((a,b)=>a.visit.service_date.localeCompare(b.visit.service_date)||String(a.visit.started_at).localeCompare(String(b.visit.started_at)));
+  const ok=items.filter(i=>i.valid),total=ok.reduce((n,i)=>n+i.minutes,0);
+  const withArea=ok.filter(i=>i.area),areaMinutes=withArea.reduce((n,i)=>n+i.minutes,0),area=withArea.reduce((n,i)=>n+i.area,0);
+  const sorted=ok.map(i=>i.minutes).sort((a,b)=>a-b),median=sorted.length?(sorted.length%2?sorted[(sorted.length-1)/2]:Math.round((sorted[sorted.length/2-1]+sorted[sorted.length/2])/2)):null;
+  const open=s.visits.filter(v=>v.team_id===team.id&&v.service_date.startsWith(month)&&v.status==='in_progress').length;
+  return {team,items,count:ok.length,total,average:ok.length?Math.round(total/ok.length):null,median,areaPerHour:areaMinutes?Math.round(area/areaMinutes*60):null,area,flagged:items.filter(i=>!i.valid),open};
+ });
+}
+export function formatMinutes(m){if(m===null||m===undefined)return '—';const h=Math.floor(m/60),r=m%60;return h?h+'h'+String(r).padStart(2,'0'):r+' min';}

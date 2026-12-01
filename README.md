@@ -11,6 +11,7 @@ O endereço principal permanece https://gabrielcabteo.github.io/suma-operacoes/ 
 5. Confira e libere a programação. Cada equipe vê apenas seus serviços publicados.
 6. O pipeiro usa **Iniciar**, adiciona evidências e usa **Finalizar**, ou informa uma ocorrência. Conclusão/parcial exigem foto depois ou justificativa com pelo menos 10 caracteres, além da água utilizada (L, maior que zero na conclusão) e do número de reabastecimentos (0 se não houve). Até 3 fotos antes e 4 depois.
 7. Em **Resumo e CSV**, baixe somente as lavagens. O CSV identifica data programada e data executada e inclui pendências, cancelamentos, autoria, quantitativos e caminhos privados das fotos.
+   A mesma aba, visível só para o administrador, mostra o **Tempo das equipes no mês**: tempo total, lavagens medidas, média, mediana, m²/h (pela área prevista nas orientações) e lavagens em andamento. Tempos abaixo de 5 min, acima de 6 h ou iniciados em outro dia ficam fora das médias e aparecem em "tempos para conferir".
 
 ## Pendências em aberto e retornos
 
@@ -36,7 +37,7 @@ Fontes do endereço: Photon/Komoot e dados © OpenStreetMap, com crédito na tel
 
 ## Validação
 
-`pnpm check:pipas` testa um XLSX real em memória, datas formatadas, distribuição das duas equipes, datas inválidas, campos obrigatórios, evidência/justificativa, CSV com zeros/acentos/aspas/quebras de linha e sugestão local de endereço. `pnpm check:location` verifica o handler de endereço (autenticação, CORS, cache, limite, respostas e falhas). `pnpm check:auth` verifica persistência, migração, saída sem ressurreição de tokens antigos, validade do PKCE, falhas de conexão e restauração/renovação com o SDK real em um servidor simulado. `pnpm build:pages` executa os testes e compila a interface. Testes transacionais no banco verificam publicação, equipe, importação administrativa, início, conclusão, repetição, concorrência, auditoria e preservação em revisão, com rollback completo.
+`pnpm check:pipas` testa um XLSX real em memória, datas formatadas, distribuição das duas equipes, datas inválidas, campos obrigatórios, evidência/justificativa, CSV com zeros/acentos/aspas/quebras de linha sugestão local de endereço e tempo das equipes. `pnpm check:location` verifica o handler de endereço (autenticação, CORS, cache, limite, respostas e falhas). `pnpm check:auth` verifica persistência, migração, saída sem ressurreição de tokens antigos, validade do PKCE, falhas de conexão e restauração/renovação com o SDK real em um servidor simulado. `pnpm build:pages` executa os testes e compila a interface. Testes transacionais no banco verificam publicação, equipe, importação administrativa, início, conclusão, repetição, concorrência, auditoria e preservação em revisão, com rollback completo.
 
 ---
 

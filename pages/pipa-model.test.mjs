@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readSheet} from 'read-excel-file/node';
-import {blankVisit,csvHeaders,deriveImportRows,guessMapping,jobKey,nearbyAddress,parseDate,snapshotRows,today,validateJob,validateVisit,washingCsv} from './pipa-model.mjs';
+import {blankVisit,csvHeaders,deriveImportRows,guessMapping,formatMinutes,jobKey,nearbyAddress,plannedArea,parseDate,snapshotRows,teamTimes,today,validateJob,validateVisit,washingCsv} from './pipa-model.mjs';
 // A small actual XLSX workbook tests the parser, including a formatted Excel date.
 function zip(files){
  const parts=[],directory=[];let offset=0,size=0;
@@ -41,4 +41,8 @@ const negative=parse(washingCsv({...snapshot,visits:[{...v,latitude:-21.17,longi
 assert.equal(snapshotRows(snapshot,'2026-11').length,1);assert.equal(snapshotRows(snapshot,'2026-12').length,0);
 assert.equal(nearbyAddress([v],0,0)?.location,'Local');assert.equal(nearbyAddress([v],1,1),null);
 assert.equal(nearbyAddress([{...v,accuracy_m:300}],0,0),null);
-console.log('Pipa checks passed: actual XLSX dates and rows, team distribution, validation, CSV, local address matching.');
+const tv=(id,team,start,end,extra={})=>({...v,id,team_id:team,job_id:'job',service_date:start.slice(0,10),started_at:start,finished_at:end,...extra});
+const timed=teamTimes({teams,jobs:[{...job,notes:'Área prevista: 3.000,00 m²'}],visits:[tv('a','pipa-1','2026-11-03T11:00:00Z','2026-11-03T12:30:00Z'),tv('b','pipa-1','2026-11-04T11:00:00Z','2026-11-04T11:30:00Z'),tv('c','pipa-1','2026-11-05T11:00:00Z','2026-11-05T11:02:00Z'),tv('d','pipa-1','2026-11-06T11:00:00Z','2026-11-08T11:00:00Z'),tv('e','pipa-1','2026-11-07T11:00:00Z','2026-11-07T12:00:00Z',{status:'pending'})]},'2026-11');
+assert.equal(timed[0].count,2);assert.equal(timed[0].total,120);assert.equal(timed[0].average,60);assert.equal(timed[0].areaPerHour,3000);assert.deepEqual(timed[0].flagged.map(i=>i.reason),['Muito curto','Muito longo']);assert.equal(timed[1].count,0);assert.equal(timed[1].average,null);
+assert.equal(plannedArea('Área compartilhada: executar somente 10.371 m²'),10371);assert.equal(plannedArea('sem área'),null);assert.equal(formatMinutes(97),'1h37');assert.equal(formatMinutes(45),'45 min');assert.equal(formatMinutes(null),'—');
+console.log('Pipa checks passed: actual XLSX dates and rows, team distribution, validation, CSV, local address matching, team times.');

@@ -138,7 +138,7 @@ function schedule(v: Visit) {
   const dur = minutes >= 60 ? Math.floor(minutes / 60) + "h" + String(minutes % 60).padStart(2, "0") : minutes + " min";
   return start + " – " + clock(v.finished_at) + " (" + dur + ")";
 }
-const statusColor: Record<string, string> = { completed: GREEN, partial: "8D641B", pending: "8C6C25", in_progress: "3F7898", cancelled: "8E6B65" };
+const statusColor: Record<string, string> = { completed: GREEN, partial: "8D641B", pending: "8C6C25", in_progress: "3F7898", cancelled: "8E6B65", renovation: "6B5B8E" };
 
 // Logos padrão do cabeçalho, servidas pelo próprio site. Ausentes são ignoradas.
 export async function loadReportLogos(base: string): Promise<ReportLogo[]> {

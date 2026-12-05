@@ -42,3 +42,5 @@ assert.equal(snapshotRows(snapshot,'2026-11').length,1);assert.equal(snapshotRow
 assert.equal(nearbyAddress([v],0,0)?.location,'Local');assert.equal(nearbyAddress([v],1,1),null);
 assert.equal(nearbyAddress([{...v,accuracy_m:300}],0,0),null);
 console.log('Pipa checks passed: actual XLSX dates and rows, team distribution, validation, CSV, local address matching.');
+validateVisit({...f,status:'renovation',notes:'Praça em reforma'});assert.throws(()=>validateVisit({...f,status:'renovation',notes:''}),/motivo/);
+assert.equal(parsed[1].at(-1),'Programado');assert.equal(parse(washingCsv({...snapshot,jobs:[],visits:[{...v,job_id:null}]},'2026-11'))[1].at(-1),'Serviço extra');

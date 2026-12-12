@@ -15,7 +15,9 @@ const NAVY = "002332",
   LIME = "88CC00",
   GRAY = "647078",
   LIGHT = "F3F6F7",
-  LINE = "DDE3E6";
+  LINE = "DDE3E6",
+  EXTRA = "A14F00",
+  EXTRA_FILL = "FCEBD8";
 const PAGE_W = 11906,
   MARGIN = 850,
   CONTENT = PAGE_W - 2 * MARGIN; // largura útil em twips (≈ 18,0 cm)
@@ -244,6 +246,9 @@ export async function createWashingDocx(
   const monthJobs = snapshot.jobs.filter((j) => j.service_date.startsWith(month) && j.published && !j.cancelled);
   const done = visits.filter((v) => v.status === "completed");
   const open = visits.filter((v) => ["partial", "pending", "in_progress"].includes(v.status));
+  // Serviço extra = atendimento lançado sem vínculo com a programação do mês.
+  const planned = visits.filter((v) => v.job_id);
+  const extras = visits.filter((v) => !v.job_id);
   const water = done.reduce((n, v) => n + (v.water_liters || 0), 0);
   const photoCount = paths.length;
   body.push(text("Relatório mensal", { color: GREEN, size: 22, caps: true, spacing: 20, bold: true }, { before: 600, after: 60 }));
@@ -265,30 +270,66 @@ export async function createWashingDocx(
     ),
   );
 
+  const originW = Math.floor(CONTENT / 2);
+  body.push(spacer(120));
+  body.push(
+    table(
+      [originW, CONTENT - originW],
+      row(
+        cell(kpi(fmt(planned.length), "Dentro da programação"), { width: originW, fill: LIGHT, margins: [180, 220, 180, 160], borders: gap }) +
+          cell(kpi(fmt(extras.length), "Serviços extras pedidos pela prefeitura"), { width: CONTENT - originW, fill: EXTRA_FILL, margins: [180, 220, 180, 160] }),
+      ),
+    ),
+  );
+
   body.push(text("Desempenho por equipe", { color: NAVY, size: 24, bold: true }, { before: 480, after: 160, keepNext: true }));
-  const cols = [3400, 1500, 1500, 1700, CONTENT - 3400 - 1500 - 1500 - 1700];
+  const cols = [2500, 1800, 1500, 1100, 1800, CONTENT - 2500 - 1800 - 1500 - 1100 - 1800];
   const hb = '<w:bottom w:val="single" w:sz="8" w:color="' + NAVY + '"/>', rb = '<w:bottom w:val="single" w:sz="4" w:color="' + LINE + '"/>';
   const th = (t: string, w: number, align: "left" | "right" = "right") => cell(text(t, { color: GRAY, size: 15, caps: true, bold: true, spacing: 6 }, { align }), { width: w, borders: hb, margins: [60, 80, 80, 80] });
   const td = (t: string, w: number, align: "left" | "right" = "right", bold = false) => cell(text(t, { color: NAVY, size: 19, bold }, { align }), { width: w, borders: rb, margins: [100, 80, 100, 80] });
   const teamRow = (label: string, ids: string[], bold = false) => {
     const jobs = monthJobs.filter((j) => ids.includes(j.team_id)).length;
     const ok = done.filter((v) => ids.includes(v.team_id));
+    const okPlanned = ok.filter((v) => v.job_id).length;
+    const extra = extras.filter((v) => ids.includes(v.team_id)).length;
     const liters = ok.reduce((n, v) => n + (v.water_liters || 0), 0);
-    const rate = jobs ? Math.round((ok.filter((v) => v.job_id).length / jobs) * 100) + "%" : "—";
-    return row(td(label, cols[0], "left", bold) + td(fmt(jobs), cols[1], "right", bold) + td(fmt(ok.length), cols[2], "right", bold) + td(rate, cols[3], "right", bold) + td(liters ? fmt(liters) : "—", cols[4], "right", bold));
+    const rate = jobs ? Math.round((okPlanned / jobs) * 100) + "%" : "—";
+    return row(td(label, cols[0], "left", bold) + td(fmt(jobs), cols[1], "right", bold) + td(fmt(okPlanned), cols[2], "right", bold) + td(fmt(extra), cols[3], "right", bold) + td(rate, cols[4], "right", bold) + td(liters ? fmt(liters) : "—", cols[5], "right", bold));
   };
   const teams: Team[] = snapshot.teams.length ? snapshot.teams : [];
   body.push(
     table(
       cols,
-      row(th("Equipe", cols[0], "left") + th("Programados", cols[1]) + th("Concluídos", cols[2]) + th("Cumprimento", cols[3]) + th("Água (L)", cols[4])) +
+      row(th("Equipe", cols[0], "left") + th("Programados", cols[1]) + th("Concluídos", cols[2]) + th("Extras", cols[3]) + th("Cumprimento", cols[4]) + th("Água (L)", cols[5])) +
         teams.map((t) => teamRow(t.name + (t.vehicle ? " · " + t.vehicle : ""), [t.id])).join("") +
         teamRow("Total", teams.map((t) => t.id), true),
     ),
   );
-  body.push(text("Cumprimento = concluídos da programação ÷ serviços programados e liberados no mês." + (water ? "" : " Volume de água não informado nos registros."), { color: GRAY, size: 15 }, { before: 120, after: 0 }));
+  body.push(text("Concluídos = serviços da programação concluídos. Extras = serviços fora da programação. Cumprimento = concluídos ÷ programados e liberados no mês." + (water ? "" : " Volume de água não informado nos registros."), { color: GRAY, size: 15 }, { before: 120, after: 0 }));
   const generated = (options.generatedAt || new Date()).toLocaleString("pt-BR", { timeZone: tz, dateStyle: "short", timeStyle: "short" });
   body.push(text("Gerado em " + generated + " a partir dos registros de campo das equipes.", { color: GRAY, size: 15 }, { before: 60, after: 0 }));
+
+  // ---------- relação por origem ----------
+  const lw = [1500, 4706, 1900, CONTENT - 1500 - 4706 - 1900];
+  const listing = (title: string, list: Visit[], empty: string) => {
+    body.push(text(title + " (" + fmt(list.length) + ")", { color: NAVY, size: 24, bold: true }, { before: 480, after: 160, keepNext: true }));
+    if (!list.length) {
+      body.push(text(empty, { color: GRAY, size: 17 }));
+      return;
+    }
+    const head = '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + th("Data", lw[0], "left") + th("Local", lw[1], "left") + th("Equipe", lw[2], "left") + th("Situação", lw[3]) + "</w:tr>";
+    body.push(
+      table(
+        lw,
+        head +
+          list
+            .map((v) => row(td(dateLabel(v.service_date), lw[0], "left") + td(v.location || "Local não informado", lw[1], "left") + td(teamOf(v.team_id)?.name || v.team_id, lw[2], "left") + td(statusLabels[v.status] || v.status, lw[3])))
+            .join(""),
+      ),
+    );
+  };
+  listing("Serviços dentro da programação", planned, "Nenhum atendimento da programação registrado neste mês.");
+  listing("Serviços extras pedidos pela prefeitura", extras, "Nenhum serviço extra registrado neste mês.");
 
   // ---------- atendimentos ----------
   const photoW = (CONTENT - 240) / 2 / 1440; // polegadas por moldura
@@ -315,7 +356,8 @@ export async function createWashingDocx(
         row(
           cell(
             text(v.location || "Local não informado", { color: NAVY, size: 24, bold: true }, { after: 30, keepNext: true }) +
-              text([v.title !== v.location ? v.title : "", v.neighborhood, v.target].filter(Boolean).join(" · "), { color: GRAY, size: 17 }, { after: 0, keepNext: true }),
+              text([v.title !== v.location ? v.title : "", v.neighborhood, v.target].filter(Boolean).join(" · "), { color: GRAY, size: 17 }, { after: 40, keepNext: true }) +
+              text(v.job_id ? "Programação do mês" : "Serviço extra · pedido da prefeitura", { color: v.job_id ? GREEN : EXTRA, size: 16, bold: true, caps: true, spacing: 8 }, { after: 0, keepNext: true }),
             { width: titleW, margins: [160, 0, 80, 0], vAlign: "bottom" },
           ) +
             cell(text(statusLabels[v.status] || v.status, { color: statusColor[v.status] || GRAY, size: 16, bold: true, caps: true, spacing: 10 }, { align: "right", after: 0, keepNext: true }), { width: 2200, margins: [160, 0, 80, 0], vAlign: "bottom" }),

@@ -44,3 +44,8 @@ assert.equal(nearbyAddress([{...v,accuracy_m:300}],0,0),null);
 console.log('Pipa checks passed: actual XLSX dates and rows, team distribution, validation, CSV, local address matching.');
 validateVisit({...f,status:'renovation',notes:'Praça em reforma'});assert.throws(()=>validateVisit({...f,status:'renovation',notes:''}),/motivo/);
 assert.equal(parsed[1].at(-1),'Programado');assert.equal(parse(washingCsv({...snapshot,jobs:[],visits:[{...v,job_id:null}]},'2026-11'))[1].at(-1),'Serviço extra');
+
+{const {manualTimes}=await import('./pipa-model.mjs');
+assert.deepEqual(manualTimes('2026-12-05','07:00','09:30'),{started_at:'2026-12-05T10:00:00.000Z',finished_at:'2026-12-05T12:30:00.000Z'});
+assert.equal(manualTimes('2026-12-05','22:00','01:00').finished_at,'2026-12-06T04:00:00.000Z');
+assert.deepEqual(manualTimes('2026-12-05','',''),{started_at:null,finished_at:null});}

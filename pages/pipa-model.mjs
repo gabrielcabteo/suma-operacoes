@@ -59,6 +59,13 @@ export function deriveImportRows(data,headerRow,mapping,month,defaultTeam,teams)
 export function blankVisit(job,team,name){
  return {id:crypto.randomUUID(),job_id:job?.id||null,team_id:team.id,service_date:today(),title:job?.title||'',location:job?.location||'',neighborhood:job?.neighborhood||'',target:job?.target||'Outro',driver:team.driver,vehicle:team.vehicle,helpers:team.helpers,responsible:name||team.driver,headcount:null,status:'in_progress',started_at:null,finished_at:null,water_liters:null,refills:null,notes:'',photo_justification:'',photos_before:[],photos_after:[],latitude:null,longitude:null,accuracy_m:null,location_captured_at:null};
 }
+// Horários digitados para serviço já feito (Brasília). Término menor que o início vira o dia seguinte.
+export function manualTimes(date,start,end){
+ const at=t=>t&&date?new Date(date+'T'+t+':00-03:00'):null;
+ const a=at(start),b=at(end);
+ if(a&&b&&b<a)b.setUTCDate(b.getUTCDate()+1);
+ return {started_at:a?a.toISOString():null,finished_at:b?b.toISOString():null};
+}
 export function validateVisit(f,beforeCount=f.photos_before.length,afterCount=f.photos_after.length){
  if(!['pipa-1','pipa-2'].includes(f.team_id))throw Error('Escolha a equipe do pipa.');
  for(const [k,label,max] of [['title','Serviço',160],['location','Local',200],['driver','Motorista',160],['vehicle','Caminhão',80],['responsible','Responsável',160]])if(!f[k]?.trim()||f[k].length>max)throw Error('Confira o campo '+label+'.');

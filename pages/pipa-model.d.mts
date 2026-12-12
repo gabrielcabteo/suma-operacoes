@@ -19,3 +19,4 @@ export function canReprogram(row:Row):boolean;
 export function brasilia(value:string|null|undefined):string;
 export const csvHeaders:string[];
 export function washingCsv(value:Snapshot,month:string,people?:Record<string,string>):string;
+export function manualTimes(date:string,start:string,end:string):{started_at:string|null;finished_at:string|null};

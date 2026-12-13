@@ -368,6 +368,15 @@ export function scheduleRows(s, month, { rescheduled = false, now = today() } = 
       (rescheduled || r.status !== 'rescheduled'),
   );
 }
+// Serviço extra: serviço pedido fora da programação do mês (registrado sem vínculo com um serviço
+// programado). Fica sempre à parte: não entra em Programados nem no Cumprimento. Conta pela data da
+// execução e não inclui registros cancelados.
+export const isExtra = (v) => !v.job_id;
+export function extraVisits(s, month) {
+  return s.visits.filter(
+    (v) => isExtra(v) && v.service_date.startsWith(month) && v.status !== 'cancelled',
+  );
+}
 // Serviços programados que contam no mês: liberados, não cancelados e não substituídos por retorno.
 export function countedJobs(s, month, now = today()) {
   const byJob = new Map(s.visits.filter((v) => v.job_id).map((v) => [v.job_id, v])),
@@ -527,7 +536,8 @@ export function washingCsv(s, month, people = {}) {
   return '\ufeff' + [csvHeaders, ...rows].map((row) => row.map(cell).join(';')).join('\r\n');
 }
 // Indicadores do mês por equipe: programação liberada, conclusão, prazo, atrasos, água e reabastecimentos.
-// Cada reprogramação conta uma vez, na data mais recente. "No prazo" = concluído até a data programada. Serviços extras (sem programação) contam à parte.
+// Cada reprogramação conta uma vez, na data mais recente. "No prazo" = concluído até a data programada.
+// Serviços extras (pedidos fora da programação) contam à parte, pela regra de extraVisits.
 export function teamIndicators(s, month, now = today()) {
   const byJob = new Map(s.visits.filter((v) => v.job_id).map((v) => [v.job_id, v])),
     returned = new Set(s.returned || []);
@@ -541,7 +551,7 @@ export function teamIndicators(s, month, now = today()) {
     const executed = s.visits.filter(
       (v) => v.team_id === team.id && v.service_date.startsWith(month) && v.status === 'completed',
     );
-    const extras = executed.filter((v) => !v.job_id || !s.jobs.some((j) => j.id === v.job_id));
+    const extras = extraVisits(s, month).filter((v) => v.team_id === team.id);
     return {
       team_id: team.id,
       team: team.name,

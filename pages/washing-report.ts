@@ -1,7 +1,7 @@
 import type { PipaClient } from './pipa-api';
 import type { Snapshot, Team, Visit } from './pipa-types';
 import { makeZip, download } from './archive-format';
-import { countedJobs, statusLabels } from './pipa-model.mjs';
+import { countedJobs, isExtra, statusLabels } from './pipa-model.mjs';
 
 // Relatório mensal de lavagem em Word (.docx), montado à mão em OOXML.
 // Layout: cabeçalho com logos, capa com resumo por equipe, um bloco por atendimento
@@ -447,10 +447,21 @@ export async function createWashingDocx(
   // Cada reprogramação conta uma vez (o original substituído pelo retorno não entra).
   const monthJobs = countedJobs(snapshot, month);
   const done = visits.filter((v) => v.status === 'completed');
-  const open = visits.filter((v) => ['partial', 'pending', 'in_progress'].includes(v.status));
-  // Serviço extra = atendimento lançado sem vínculo com a programação do mês.
-  const planned = visits.filter((v) => v.job_id);
-  const extras = visits.filter((v) => !v.job_id);
+  // Serviço extra = serviço pedido fora da programação (mesma regra do app: extraVisits).
+  // Fica sempre à parte: não entra em Programados, Concluídos da programação nem Cumprimento.
+  const planned = visits.filter((v) => !isExtra(v));
+  const extras = visits.filter(isExtra);
+  const plannedDone = planned.filter((v) => v.status === 'completed');
+  const plannedOpen = planned.filter((v) =>
+    ['partial', 'pending', 'in_progress'].includes(v.status),
+  );
+  const extrasDone = extras.filter((v) => v.status === 'completed');
+  const plannedIds = new Set(monthJobs.map((j) => j.id));
+  const rateAll = monthJobs.length
+    ? Math.round(
+        (plannedDone.filter((v) => plannedIds.has(v.job_id!)).length / monthJobs.length) * 100,
+      ) + '%'
+    : '—';
   const water = done.reduce((n, v) => n + (v.water_liters || 0), 0);
   const photoCount = paths.length;
   body.push(
@@ -474,60 +485,88 @@ export async function createWashingDocx(
     ),
   );
 
-  const kpi = (value: string, label: string) =>
-    text(value, { color: NAVY, size: 44, bold: true }, { after: 20 }) +
+  const kpi = (value: string, label: string, color = NAVY) =>
+    text(value, { color, size: 44, bold: true }, { after: 20 }) +
     text(label, { color: GRAY, size: 16, caps: true, spacing: 6 }, { after: 0 });
   const kpiW = Math.floor(CONTENT / 4),
-    gap = '<w:right w:val="single" w:sz="18" w:color="FFFFFF"/>';
+    gap = '<w:right w:val="single" w:sz="18" w:color="FFFFFF"/>',
+    pad: [number, number, number, number] = [220, 220, 220, 160];
+  // Bloco 1: programação do mês.
+  body.push(
+    text(
+      'Programação do mês',
+      { color: GREEN, size: 18, caps: true, spacing: 10, bold: true },
+      { after: 100, keepNext: true },
+    ),
+  );
   body.push(
     table(
       [kpiW, kpiW, kpiW, CONTENT - 3 * kpiW],
       row(
-        cell(kpi(fmt(visits.length), 'Atendimentos'), {
+        cell(kpi(fmt(monthJobs.length), 'Programados'), {
           width: kpiW,
           fill: LIGHT,
-          margins: [220, 220, 220, 160],
+          margins: pad,
           borders: gap,
         }) +
-          cell(kpi(fmt(done.length), 'Concluídos'), {
+          cell(kpi(fmt(plannedDone.length), 'Concluídos'), {
             width: kpiW,
             fill: LIGHT,
-            margins: [220, 220, 220, 160],
+            margins: pad,
             borders: gap,
           }) +
-          cell(kpi(fmt(open.length), 'Parciais ou pendentes'), {
+          cell(kpi(fmt(plannedOpen.length), 'Parciais ou pendentes'), {
             width: kpiW,
             fill: LIGHT,
-            margins: [220, 220, 220, 160],
+            margins: pad,
             borders: gap,
           }) +
-          cell(kpi(fmt(photoCount), 'Fotografias'), {
+          cell(kpi(rateAll, 'Cumprimento'), {
             width: CONTENT - 3 * kpiW,
             fill: LIGHT,
-            margins: [220, 220, 220, 160],
+            margins: pad,
           }),
       ),
     ),
   );
-
-  const originW = Math.floor(CONTENT / 2);
-  body.push(spacer(120));
+  // Bloco 2: serviços extras, sempre separados da programação.
+  const extraW = Math.floor(CONTENT / 3);
+  body.push(
+    text(
+      'Serviços extras · pedidos fora da programação',
+      { color: EXTRA, size: 18, caps: true, spacing: 10, bold: true },
+      { before: 280, after: 100, keepNext: true },
+    ),
+  );
   body.push(
     table(
-      [originW, CONTENT - originW],
+      [extraW, extraW, CONTENT - 2 * extraW],
       row(
-        cell(kpi(fmt(planned.length), 'Dentro da programação'), {
-          width: originW,
-          fill: LIGHT,
-          margins: [180, 220, 180, 160],
+        cell(kpi(fmt(extras.length), 'Serviços extras atendidos', EXTRA), {
+          width: extraW,
+          fill: EXTRA_FILL,
+          margins: pad,
           borders: gap,
         }) +
-          cell(kpi(fmt(extras.length), 'Serviços extras pedidos pela prefeitura'), {
-            width: CONTENT - originW,
+          cell(kpi(fmt(extrasDone.length), 'Extras concluídos', EXTRA), {
+            width: extraW,
             fill: EXTRA_FILL,
-            margins: [180, 220, 180, 160],
+            margins: pad,
+            borders: gap,
+          }) +
+          cell(kpi(fmt(photoCount), 'Fotografias no relatório'), {
+            width: CONTENT - 2 * extraW,
+            fill: LIGHT,
+            margins: pad,
           }),
       ),
+    ),
+  );
+  body.push(
+    text(
+      'Serviço extra é um serviço pedido fora da programação do mês. Ele não estava previsto, é registrado à parte e não entra em Programados, Concluídos da programação nem no Cumprimento.',
+      { color: GRAY, size: 15 },
+      { before: 120, after: 0 },
     ),
   );
 
@@ -538,7 +577,7 @@ export async function createWashingDocx(
       { before: 480, after: 160, keepNext: true },
     ),
   );
-  const cols = [2500, 1800, 1500, 1100, 1800, CONTENT - 2500 - 1800 - 1500 - 1100 - 1800];
+  const cols = [2400, 1500, 1400, 1600, 1700, CONTENT - 2400 - 1500 - 1400 - 1600 - 1700];
   const hb = '<w:bottom w:val="single" w:sz="8" w:color="' + NAVY + '"/>',
     rb = '<w:bottom w:val="single" w:sz="4" w:color="' + LINE + '"/>';
   const th = (t: string, w: number, align: 'left' | 'right' = 'right') =>
@@ -553,19 +592,31 @@ export async function createWashingDocx(
       borders: rb,
       margins: [100, 80, 100, 80],
     });
+  // Coluna de serviços extras destacada na cor dos extras, para não se confundir com a programação.
+  const tdExtra = (t: string, w: number, bold = false) =>
+    cell(text(t, { color: EXTRA, size: 19, bold }, { align: 'right' }), {
+      width: w,
+      borders: rb,
+      fill: EXTRA_FILL,
+      margins: [100, 80, 100, 80],
+    });
   const teamRow = (label: string, ids: string[], bold = false) => {
-    const jobs = monthJobs.filter((j) => ids.includes(j.team_id)).length;
-    const ok = done.filter((v) => ids.includes(v.team_id));
-    const okPlanned = ok.filter((v) => v.job_id).length;
+    const jobs = monthJobs.filter((j) => ids.includes(j.team_id));
+    // Concluídos da programação do mês (mesma regra dos indicadores do app).
+    const okPlanned = plannedDone.filter(
+      (v) => ids.includes(v.team_id) && jobs.some((j) => j.id === v.job_id),
+    ).length;
     const extra = extras.filter((v) => ids.includes(v.team_id)).length;
-    const liters = ok.reduce((n, v) => n + (v.water_liters || 0), 0);
-    const rate = jobs ? Math.round((okPlanned / jobs) * 100) + '%' : '—';
+    const liters = done
+      .filter((v) => ids.includes(v.team_id))
+      .reduce((n, v) => n + (v.water_liters || 0), 0);
+    const rate = jobs.length ? Math.round((okPlanned / jobs.length) * 100) + '%' : '—';
     return row(
       td(label, cols[0], 'left', bold) +
-        td(fmt(jobs), cols[1], 'right', bold) +
+        td(fmt(jobs.length), cols[1], 'right', bold) +
         td(fmt(okPlanned), cols[2], 'right', bold) +
-        td(fmt(extra), cols[3], 'right', bold) +
-        td(rate, cols[4], 'right', bold) +
+        td(rate, cols[3], 'right', bold) +
+        tdExtra(fmt(extra), cols[4], bold) +
         td(liters ? fmt(liters) : '—', cols[5], 'right', bold),
     );
   };
@@ -577,8 +628,8 @@ export async function createWashingDocx(
         th('Equipe', cols[0], 'left') +
           th('Programados', cols[1]) +
           th('Concluídos', cols[2]) +
-          th('Extras', cols[3]) +
-          th('Cumprimento', cols[4]) +
+          th('Cumprimento', cols[3]) +
+          th('Serviços extras', cols[4]) +
           th('Água (L)', cols[5]),
       ) +
         teams.map((t) => teamRow(t.name + (t.vehicle ? ' · ' + t.vehicle : ''), [t.id])).join('') +
@@ -591,7 +642,7 @@ export async function createWashingDocx(
   );
   body.push(
     text(
-      'Concluídos = serviços da programação concluídos. Extras = serviços fora da programação. Cumprimento = concluídos ÷ programados e liberados no mês.' +
+      'Programados = serviços liberados da programação do mês (cada reprogramação conta uma vez). Concluídos = programados concluídos. Cumprimento = concluídos ÷ programados. Serviços extras = pedidos fora da programação, contados à parte, sem entrar no cumprimento. Água = programação + extras concluídos.' +
         (water ? '' : ' Volume de água não informado nos registros.'),
       { color: GRAY, size: 15 },
       { before: 120, after: 0 },
@@ -654,7 +705,7 @@ export async function createWashingDocx(
     'Nenhum atendimento da programação registrado neste mês.',
   );
   listing(
-    'Serviços extras pedidos pela prefeitura',
+    'Serviços extras · pedidos fora da programação',
     extras,
     'Nenhum serviço extra registrado neste mês.',
   );
@@ -710,7 +761,7 @@ export async function createWashingDocx(
                 { after: 40, keepNext: true },
               ) +
               text(
-                v.job_id ? 'Programação do mês' : 'Serviço extra · pedido da prefeitura',
+                v.job_id ? 'Programação do mês' : 'Serviço extra · pedido fora da programação',
                 { color: v.job_id ? GREEN : EXTRA, size: 16, bold: true, caps: true, spacing: 8 },
                 { after: 0, keepNext: true },
               ),

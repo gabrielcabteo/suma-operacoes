@@ -842,3 +842,7 @@
   display: flex;
   gap: 8px;
 }
+.pp-indicators .pp-extra-col {
+  background: #fcebd8;
+  color: #8a3f00;
+}

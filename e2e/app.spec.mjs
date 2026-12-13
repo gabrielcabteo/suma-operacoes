@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import {
   completedVisit,
@@ -99,6 +100,11 @@ test('administrador vê os indicadores por equipe no resumo', async ({ page }) =
 test('telas carregadas sob demanda: relatório Word e importação de Excel', async ({ page }) => {
   const state = makeState();
   state.snapshot.visits.push(completedVisit('j-today'));
+  // Serviço extra (pedido fora da programação) e um extra cancelado, que não conta.
+  state.snapshot.visits.push(
+    { ...completedVisit('x'), id: 'v-extra', job_id: null, location: 'Praça do pedido extra' },
+    { ...completedVisit('y'), id: 'v-extra-canc', job_id: null, status: 'cancelled' },
+  );
   await login(page, state);
   await page.getByRole('button', { name: 'Importar Excel' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -111,7 +117,14 @@ test('telas carregadas sob demanda: relatório Word e importação de Excel', as
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Relatório Word (.docx)' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^relatorio-lavagem-\d{4}-\d{2}\.docx$/);
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^relatorio-lavagem-\d{4}-\d{2}\.docx$/);
+  // O .docx é gravado sem compressão: o texto do documento pode ser conferido direto.
+  const xml = (await readFile(await file.path())).toString('utf8');
+  expect(xml).toContain('Programação do mês');
+  expect(xml).toContain('Serviços extras · pedidos fora da programação');
+  expect(xml).toContain('Praça do pedido extra');
+  expect(xml).not.toContain('prefeitura');
 });
 
 test('ativa, testa e desativa os avisos de pendências neste aparelho', async ({

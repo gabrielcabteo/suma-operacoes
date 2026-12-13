@@ -16,13 +16,30 @@ O endereço principal permanece https://gabrielcabteo.github.io/suma-operacoes/ 
 
 A Programação mostra no topo as **pendências em aberto** dos últimos 180 dias, de qualquer mês: serviços liberados, com data vencida e ainda não concluídos (Atrasado, Em andamento, Parcial ou Pendente), com os dias de atraso. O administrador usa **Reprogramar retorno** para criar um novo serviço ligado ao original, com data, equipe e motivo. O registro original, as fotos e a auditoria não mudam; o original passa a aparecer como **Reprogramado** e sai das pendências. Cancelar o retorno devolve o original às pendências. **Liberar programação** publica os serviços do mês sem trocar o arquivo de origem. O CSV traz os horários no fuso de Brasília, os nomes dos autores e a coluna do serviço original de cada retorno.
 
-O esquema está em `supabase/20261118_pipa_backlog_and_returns.sql` e deve ser aplicado **antes** de publicar a interface nova. Verificação: `node pages/pipa-backlog.test.mjs`.
+O botão **Programação** do menu mostra um contador vermelho com o número de pendências em aberto, visível em qualquer aba.
+
+O esquema está em `supabase/migrations/20261118232917_pipa_backlog_and_returns.sql` e deve ser aplicado **antes** de publicar a interface nova. Verificação: `node pages/pipa-backlog.test.mjs`.
+
+## Avisos de pendências (notificações push)
+
+Na **Programação**, o cartão **Avisos de pendências** ativa, testa e desativa, por aparelho, um resumo diário: todo dia às 7h05 (Brasília), quem tem serviços vencidos sem conclusão recebe uma notificação com o total e quantos são novos desde ontem. O administrador recebe o resumo das duas equipes; o pipeiro, o da própria equipe. Ao tocar, o app abre na programação.
+
+- Funciona no Android (Chrome/Edge/Firefox) e no computador. **No iPhone (iOS 16.4+), só com o app instalado na tela inicial.**
+- A regra das pendências é a mesma do app (`pipa_push_digest`). Sem pendências, nada é enviado.
+- O envio é feito pela função `supabase/functions/pipa-notify`, chamada pelo `pg_cron` (job `pipa-push-pendencias`) com um segredo guardado no Vault. As chaves VAPID também ficam no Vault, geradas pela própria função na primeira execução; nenhuma chave passa pelo navegador ou pelo repositório.
+- Cada conta pode ter até 5 aparelhos. Aparelhos que saíram (resposta 404/410 do serviço de push) ou com 10 falhas seguidas são removidos.
+- Para mudar o horário: `select cron.alter_job((select jobid from cron.job where jobname = 'pipa-push-pendencias'), schedule := '5 10 * * *');` (horário em UTC).
+- Verificação: `node pages/pipa-notify.test.mjs` e o teste de interface "ativa, testa e desativa os avisos".
+
+## Indicadores por equipe
+
+Em **Resumo e CSV**, o administrador vê por equipe: programados (liberados e não cancelados do mês), concluídos e a porcentagem do programado, concluídos no prazo (até a data programada), atrasados em aberto, serviços extras, água e reabastecimentos. Cálculo em `teamIndicators` (`pages/pipa-model.mjs`), verificado por `node pages/pipa-indicators.test.mjs`.
 
 ## Dados e proteção
 
 A sessão permanece salva no mesmo navegador/aparelho ao fechar e reabrir o site, com renovação automática pelo Supabase. **Sair / trocar conta** encerra a sessão desse navegador e atualiza as abas abertas. O login anterior por aba é migrado ao abrir a atualização. Não são armazenadas senhas. A validação do usuário no servidor e de suas permissões continua obrigatória; falhas temporárias de conexão oferecem nova tentativa sem apagar o acesso salvo. Uma troca de conta descarta a tela e os dados em memória da conta anterior.
 
-A extensão aditiva está em `supabase/pipa_pilot.sql`; o acesso para iniciar serviços programados é ajustado por `pipa_start_authorization.sql` e `pipa_start_record_check.sql`. Políticas de RLS limitam cada equipe, o administrador conserva a visão geral e o histórico é somente leitura. Reimportações preservam atendimentos iniciados. Referências estáveis do Excel permitem reconhecer revisões; sem referência, a identidade é dia/local/equipe. Linhas omitidas numa revisão não são apagadas.
+A extensão aditiva está em `supabase/migrations/20261029092239_washing_two_team_pilot.sql`; o acesso para iniciar serviços programados é ajustado por `20261029232333_pipa_assigned_job_start.sql` e `20261029232445_pipa_start_record_check.sql`. Políticas de RLS limitam cada equipe, o administrador conserva a visão geral e o histórico é somente leitura. Reimportações preservam atendimentos iniciados. Referências estáveis do Excel permitem reconhecer revisões; sem referência, a identidade é dia/local/equipe. Linhas omitidas numa revisão não são apagadas.
 
 Rascunhos e fotos em preparação são mantidos em IndexedDB por conta/aparelho. Só envios explicitamente confirmados pelo usuário entram na fila. A fila usa identificadores e controle de versão para evitar repetição e sobrescrita concorrente. Envie com conexão; após fechar a página, reabra o site com internet. Isso não é um aplicativo totalmente offline e dados locais podem ser removidos pelo navegador ou pelo usuário.
 
@@ -32,14 +49,13 @@ A consulta de rua e bairro pelo Photon/Komoot foi autorizada pelo responsável. 
 
 O GPS guarda coordenadas, precisão e horário no banco existente. A função exige JWT válido e conta ativa de administrador ou vinculada a um pipa. O cache privado dura sete dias e o limitador global permite uma nova consulta a cada dois segundos. Sem resposta do provedor, as coordenadas permanecem no formulário, com opção de endereço manual ou de atendimento anterior próximo. Não há consulta periódica nem rastreamento em segundo plano.
 
-Fontes do endereço: Photon/Komoot e dados © OpenStreetMap, com crédito na tela. O código de autorização e cache está em `supabase/pipa_geocoding_authorized.sql`; os arquivos da função estão em `supabase/functions/pipa-location`. `pipa_location_local.sql` é apenas uma nota histórica e não deve remover o cache, agora em uso. Não reaplique os SQLs no projeto existente.
+Fontes do endereço: Photon/Komoot e dados © OpenStreetMap, com crédito na tela. O código de autorização e cache está em `supabase/migrations/20261029234435_pipa_photon_authorized_lookup.sql`; os arquivos da função estão em `supabase/functions/pipa-location`. `supabase/notes/pipa_location_local.sql` é apenas uma nota histórica e não deve remover o cache, agora em uso. Não reaplique os SQLs no projeto existente.
 
 ## Validação
 
 `pnpm check:pipas` testa um XLSX real em memória, datas formatadas, distribuição das duas equipes, datas inválidas, campos obrigatórios, evidência/justificativa, CSV com zeros/acentos/aspas/quebras de linha e sugestão local de endereço. `pnpm check:location` verifica o handler de endereço (autenticação, CORS, cache, limite, respostas e falhas). `pnpm check:auth` verifica persistência, migração, saída sem ressurreição de tokens antigos, validade do PKCE, falhas de conexão e restauração/renovação com o SDK real em um servidor simulado. `pnpm build:pages` executa os testes e compila a interface. Testes transacionais no banco verificam publicação, equipe, importação administrativa, início, conclusão, repetição, concorrência, auditoria e preservação em revisão, com rollback completo.
 
 ---
-
 
 ## Referência da versão anterior
 
@@ -53,11 +69,11 @@ Sistema piloto para registrar varrição de vias públicas em Ribeirão Preto. I
 - **GitHub Pages:** agora publica a interface COMPLETA do sistema, sem página de acesso ou redirecionamento. O domínio permanece durante o uso.
 - **Armazenamento:** Supabase conectado com autenticação, permissões por usuário e bucket privado `evidencias`. Contas com e-mail confirmado entram automaticamente como colaboradores. A conta administrativa existente é preservada.
 - **Hospedagem anterior:** https://varricao-rp-operacoes.sleekvenus20.chatgpt.site continua separada, com seus bindings D1/R2 e acesso privado. Dados e fotos existentes não são migrados automaticamente.
-- **Código:** o repositório mantém também as APIs da hospedagem anterior. O build de Pages usa somente a interface e o adaptador de Supabase; essas APIs não são executadas no Pages.
+- **Código:** o código da hospedagem anterior (Next/vinext, D1/R2, APIs `app/api`) foi retirado deste repositório em dezembro de 2026. Ele continua disponível no histórico do git, no commit `8d60d28`, caso precise ser consultado ou publicado de novo.
 
 ## Conectar armazenamento e autenticação
 
-1. O projeto `suma-operacoes` já foi criado em São Paulo e o esquema foi aplicado. **Não reaplique** o SQL de instalação nesse projeto. O arquivo `supabase/001_operations.sql` serve como referência para projetos novos.
+1. O projeto `suma-operacoes` já foi criado em São Paulo e o esquema foi aplicado. **Não reaplique** o SQL de instalação nesse projeto. O arquivo `supabase/migrations/20261026231735_operations_base.sql` serve como referência para projetos novos.
 2. Usuários confirmados são inscritos automaticamente em `public.members` como `worker`, inclusive os usuários confirmados que já existiam. O administrador já aprovado permanece como único `admin`. Trabalhadores consultam seus próprios registros; o administrador consulta todos. Não há promoção de novos administradores pelo cliente.
 3. `pages/supabase-config.json` contém somente URL e chave **publishable pública**, próprias para frontend. Não contém senha, token de usuário, service_role ou chave administrativa. A segurança é imposta por RLS e bucket privado. As variáveis opcionais `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` do GitHub Actions podem substituir essa configuração.
 4. Alterações em `pages/supabase-config.json` disparam o workflow **pages build and deployment**. Sem configuração válida, o frontend não permite salvar.
@@ -75,7 +91,7 @@ Em **Relatórios e CSV**, escolha o mês e use **CSV completo do mês**. A expor
 
 A conta administrativa existente consulta e edita todos os novos atendimentos. Colaboradores consultam e editam apenas os próprios. Autor, identidade e evidências ficam preservados; edições usam `updated_at` para rejeitar alterações concorrentes. Cancelar mantém o registro no fechamento. Consultas usam paginação por ID, sem limite global de 1.000 linhas. O CSV é gerado sob demanda, sem entrega automática agendada.
 
-O esquema aditivo está em `supabase/operational_entries.sql`, aplicado pelo MCP com o nome `add_operational_entries_demands_washing`. Não reaplique o arquivo no projeto existente. Verificações do formato e validação: `node pages/field-model.test.mjs`.
+O esquema aditivo está em `supabase/migrations/20261029082519_add_operational_entries_demands_washing.sql`, aplicado pelo MCP com o nome `add_operational_entries_demands_washing`. Não reaplique o arquivo no projeto existente. Verificações do formato e validação: `node pages/field-model.test.mjs`.
 
 ## Funcionalidades
 
@@ -100,33 +116,33 @@ Requisitos: Node.js 24 e pnpm 11.25.0.
 corepack enable
 corepack prepare pnpm@11.25.0 --activate
 pnpm install --frozen-lockfile
-pnpm exec tsc --noEmit
-pnpm build
+pnpm dev            # servidor local do Vite
+pnpm test           # testes do modelo (pipas, varrição, endereço, login)
+pnpm test:e2e       # testes de interface no navegador (Playwright)
+pnpm lint           # ESLint (regras de hooks do React e acessibilidade)
+pnpm format         # formata o código com Prettier
+pnpm typecheck
+pnpm build          # testes + build de produção em dist-pages/
 ```
 
-Para desenvolvimento local: `pnpm dev`. A primeira geração do build prepara a configuração local do Wrangler. Aplique as migrações apenas no banco local antes de testar o salvamento:
-
-```sh
-pnpm exec wrangler d1 execute DB --local --persist-to .wrangler/state --config dist/server/wrangler.json --file drizzle/0000_condemned_junta.sql
-```
-
-O desenvolvimento precisa dos bindings `DB` (D1) e `BUCKET` (R2). A configuração `.openai/hosting.json` identifica o Site existente; ela não contém chaves secretas e não provisiona uma conta Cloudflare própria.
+O CI (`source-check.yml`) roda formatação, lint, tipos, testes e build em cada push e pull request.
 
 ## Estrutura
 
-- `app/page.tsx`: formulário, consultas e relatórios.
-- `app/globals.css`: identidade visual e experiência móvel.
-- `app/api/operations/route.ts`: leitura e criação dos registros.
-- `app/api/photos/[id]/route.ts`: acesso às imagens.
-- `db/` e `drizzle/`: esquema e migrações.
-- `public/suma-brasil.png`: marca usada na interface.
-- `pages/`: entrada da aplicação estática, login e adaptador Supabase.
-- `supabase/001_operations.sql`: esquema, políticas e bucket privado.
+- `pages/`: aplicação (Vite + React), login e adaptador Supabase.
+  - `main.tsx`: entrada, sessão e cabeçalho.
+  - `pipa-*.tsx` / `pipa-model.mjs`: módulo de lavagens com pipas.
+  - `field-*` e `archive-*`: módulos anteriores (demandas e varrição), mantidos no código.
+  - `washing-report.ts`: relatório mensal em Word.
+- `e2e/`: testes de interface com Playwright.
+- `public/`: ícones, manifesto, service worker e logos do relatório.
+- `supabase/migrations/`: migrações SQL em ordem (ver `supabase/migrations/README.md`).
+- `supabase/functions/pipa-location`: função de endereço.
 - `.github/workflows/`: publicação de Pages e validação do código.
 
 ## Antes do uso pela equipe
 
-É necessário configurar acesso dos colaboradores e permissões por função, testar câmera e envio de fotos em celulares reais, definir backup, retenção das imagens e limites de uso. Na versão Pages, a proteção dos dados é feita pelo Supabase Auth e pelas políticas RLS. As APIs antigas de Sites não devem ser expostas em outro servidor sem autenticação própria.
+É necessário configurar acesso dos colaboradores e permissões por função, testar câmera e envio de fotos em celulares reais, definir backup, retenção das imagens e limites de uso. Na versão Pages, a proteção dos dados é feita pelo Supabase Auth e pelas políticas RLS.
 
 A versão Pages pode funcionar de forma independente do Sites após configurar Supabase Auth, banco e armazenamento. GitHub Pages sozinho não executa as APIs antigas de D1/R2. A eventual gratuidade depende das franquias efetivas do provedor e do volume acumulado de imagens.
 
@@ -151,4 +167,3 @@ No Supabase, abra Authentication → Users, selecione o usuário e use Ban user.
 A tela de entrada inclui **Criar conta** e **Esqueci minha senha**. Depois do login, **Minha conta** permite editar o nome e alterar a senha exclusiva do SUMA Operações. O e-mail é somente leitura e não há campo para elevar permissões. Novos usuários confirmados continuam entrando como colaboradores.
 
 Consulte [Cadastro e configuração da conta](documentation/account.md) para os fluxos de confirmação, recuperação e limites do envio de e-mails. Os testes são simulados; não foram enviados e-mails ou alteradas credenciais reais durante a implementação.
-

@@ -21,7 +21,15 @@ jobs:
           corepack prepare pnpm@11.25.0 --activate
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
       - name: Type check
-        run: pnpm exec tsc --noEmit
-      - name: Build application
+        run: pnpm typecheck
+      - name: Test and build
         run: pnpm build
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Interface tests (Playwright)
+        run: pnpm test:e2e

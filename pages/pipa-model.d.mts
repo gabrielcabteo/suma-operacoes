@@ -42,6 +42,8 @@ export function scheduleRows(
   month: string,
   options?: { rescheduled?: boolean; now?: string },
 ): Row[];
+export function isExtra(visit: Visit): boolean;
+export function extraVisits(value: Snapshot, month: string): Visit[];
 export function countedJobs(value: Snapshot, month: string, now?: string): Job[];
 export function openBacklog(value: Snapshot, now?: string): Row[];
 export type TeamIndicators = {

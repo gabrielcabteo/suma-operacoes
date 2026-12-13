@@ -74,7 +74,9 @@ function TeamIndicatorsTable({ rows }: { rows: ReturnType<typeof teamIndicators>
               <th scope="col">Concluídos</th>
               <th scope="col">No prazo</th>
               <th scope="col">Atrasados</th>
-              <th scope="col">Extras</th>
+              <th scope="col" className="pp-extra-col">
+                Serviços extras
+              </th>
               <th scope="col">Água (L)</th>
               <th scope="col">Reabast.</th>
             </tr>
@@ -89,7 +91,7 @@ function TeamIndicatorsTable({ rows }: { rows: ReturnType<typeof teamIndicators>
                 </td>
                 <td>{percent(r.onTimeRate)}</td>
                 <td className={r.overdue ? 'pp-indicator-alert' : ''}>{r.overdue}</td>
-                <td>{r.extras}</td>
+                <td className="pp-extra-col">{r.extras}</td>
                 <td>{number.format(r.water)}</td>
                 <td>{r.refills}</td>
               </tr>
@@ -98,9 +100,10 @@ function TeamIndicatorsTable({ rows }: { rows: ReturnType<typeof teamIndicators>
         </table>
       </div>
       <p className="fo-muted">
-        Programados: serviços liberados e não cancelados do mês. No prazo: concluídos até a data
-        programada. Extras: concluídos sem programação. Água e reabastecimentos somam os concluídos
-        executados no mês.
+        Programados: serviços liberados da programação do mês (cada reprogramação conta uma vez). No
+        prazo: concluídos até a data programada. Serviços extras: pedidos fora da programação,
+        contados à parte; não entram em Programados nem no percentual de concluídos. Água e
+        reabastecimentos somam programação e extras concluídos no mês.
       </p>
     </section>
   );
@@ -987,7 +990,9 @@ export default function PipaHub({
                                 <div className="fo-record-top">
                                   <span>
                                     {r.date.split('-').reverse().join('/')} · {team?.name}
-                                    {r.job ? ' · ordem ' + r.job.sequence : ' · avulso'}
+                                    {r.job
+                                      ? ' · ordem ' + r.job.sequence
+                                      : ' · fora da programação'}
                                   </span>
                                   {r.job?.priority === 'urgent' && (
                                     <span className="fo-urgent">Urgente</span>
@@ -1070,7 +1075,10 @@ export default function PipaHub({
                     </section>
                     {tab === 'schedule' && (
                       <div className="pp-adhoc">
-                        <p>Recebeu um atendimento fora da programação?</p>
+                        <p>
+                          Recebeu um pedido de serviço fora da programação? Registre como serviço
+                          extra.
+                        </p>
                         {snapshot.teams.map((t) => (
                           <button
                             key={t.id}

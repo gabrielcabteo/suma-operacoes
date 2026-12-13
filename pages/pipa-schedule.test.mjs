@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { countedJobs, scheduleRows, teamIndicators } from './pipa-model.mjs';
+import { countedJobs, extraVisits, scheduleRows, teamIndicators } from './pipa-model.mjs';
 
 // Casos reais de dez/2026: serviços de novembro executados em dezembro e reprogramações em cadeia.
 const team = (id) => ({ id, name: id, driver: '', vehicle: '', helpers: '', updated_at: '' });
@@ -71,4 +71,23 @@ assert.equal(dec.scheduled, 2);
 assert.equal(dec.completed, 1);
 assert.equal(dec.completion, 0.5);
 assert.equal(dec.extras, 1);
+// Serviço extra: pedido fora da programação, pela data de execução, sem os cancelados, e o mesmo
+// número no app (indicadores) e no relatório (extraVisits).
+const withExtras = {
+  ...s,
+  visits: [
+    ...s.visits,
+    visit('v-extra-pend', null, '2026-12-06', 'pending'),
+    visit('v-extra-canc', null, '2026-12-07', 'cancelled'),
+    visit('v-extra-nov', null, '2026-11-28', 'completed'),
+  ],
+};
+assert.deepEqual(
+  extraVisits(withExtras, '2026-12').map((v) => v.id),
+  ['v-extra', 'v-extra-pend'],
+);
+assert.equal(teamIndicators(withExtras, '2026-12', '2026-12-13')[0].extras, 2);
+// Extras não mudam Programados nem o percentual de concluídos.
+assert.equal(teamIndicators(withExtras, '2026-12', '2026-12-13')[0].scheduled, 2);
+assert.equal(teamIndicators(withExtras, '2026-12', '2026-12-13')[0].completion, 0.5);
 console.log('Schedule checks passed: mês pela data programada, reprogramação contada uma vez.');

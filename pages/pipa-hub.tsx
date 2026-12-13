@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -40,11 +42,11 @@ import {
 } from './pipa-model.mjs';
 import type { Draft, Job, Row, Snapshot, Team, Visit } from './pipa-types';
 import { HistoryDialog, JobDialog, ReprogramDialog } from './pipa-dialogs';
-import PipaAdmin from './pipa-admin';
-import ImportDialog from './pipa-import';
+// Telas só do administrador: carregadas sob demanda para o celular do pipeiro abrir mais rápido.
+const PipaAdmin = lazy(() => import('./pipa-admin'));
+const ImportDialog = lazy(() => import('./pipa-import'));
 import VisitDialog from './pipa-visit';
 import { download } from './archive-format';
-import { createWashingDocx, downloadWashingDocx, loadReportLogos } from './washing-report';
 import './field.css';
 import './pipa.css';
 type Tab = 'schedule' | 'reports' | 'drafts' | 'admin';
@@ -366,6 +368,8 @@ export default function PipaHub({
     setError('');
     setMessage('');
     try {
+      const { createWashingDocx, downloadWashingDocx, loadReportLogos } =
+        await import('./washing-report');
       const fresh = await client.snapshot(month);
       const blob = await createWashingDocx(fresh, month, client, setMessage, {
         logos: await loadReportLogos(import.meta.env.BASE_URL),
@@ -533,13 +537,15 @@ export default function PipaHub({
         {snapshot && (
           <>
             {tab === 'admin' ? (
-              <PipaAdmin
-                snapshot={snapshot}
-                client={client}
-                onRefresh={() => {
-                  void load();
-                }}
-              />
+              <Suspense fallback={<p role="status">Carregando…</p>}>
+                <PipaAdmin
+                  snapshot={snapshot}
+                  client={client}
+                  onRefresh={() => {
+                    void load();
+                  }}
+                />
+              </Suspense>
             ) : tab === 'drafts' ? (
               <>
                 <div className="pp-draft-toolbar">
@@ -1131,17 +1137,19 @@ export default function PipaHub({
         />
       )}
       {snapshot?.admin && importOpen && (
-        <ImportDialog
-          month={month}
-          snapshot={snapshot}
-          client={client}
-          onClose={() => setImportOpen(false)}
-          onSaved={(message) => {
-            setImportOpen(false);
-            setMessage(message);
-            void load();
-          }}
-        />
+        <Suspense fallback={null}>
+          <ImportDialog
+            month={month}
+            snapshot={snapshot}
+            client={client}
+            onClose={() => setImportOpen(false)}
+            onSaved={(message) => {
+              setImportOpen(false);
+              setMessage(message);
+              void load();
+            }}
+          />
+        </Suspense>
       )}
       {history && <HistoryDialog {...history} client={client} onClose={() => setHistory(null)} />}
       {reprogram?.job && snapshot && (

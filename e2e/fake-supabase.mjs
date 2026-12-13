@@ -41,6 +41,42 @@ const job = (id, date, title, extra = {}) => ({
   ...extra,
 });
 
+export function completedVisit(jobId, date = today) {
+  return {
+    id: 'v-' + jobId,
+    job_id: jobId,
+    team_id: 'pipa-1',
+    author_id: 'worker-1',
+    updated_by: 'worker-1',
+    mutation_id: 'm1',
+    service_date: date,
+    title: 'Lavagem da Praça Central',
+    location: 'Rua das Flores, 100',
+    neighborhood: 'Centro',
+    target: 'Praça',
+    driver: 'Motorista Pipa 1',
+    vehicle: 'ABC-1234',
+    helpers: 'Ajudante',
+    responsible: 'Pipeiro',
+    headcount: 3,
+    status: 'completed',
+    started_at: date + 'T11:00:00Z',
+    finished_at: date + 'T12:00:00Z',
+    water_liters: 8000,
+    refills: 1,
+    notes: '',
+    photo_justification: 'Sem foto: teste automatizado.',
+    photos_before: [],
+    photos_after: [],
+    latitude: null,
+    longitude: null,
+    accuracy_m: null,
+    location_captured_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+}
+
 export function makeState({ admin = true } = {}) {
   const userId = admin ? 'admin-1' : 'worker-1';
   return {

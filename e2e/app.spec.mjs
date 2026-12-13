@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { installFakeSupabase, makeState } from './fake-supabase.mjs';
+import { completedVisit, installFakeSupabase, makeState } from './fake-supabase.mjs';
 
 async function login(page, state, password = 'senha-correta') {
   await installFakeSupabase(page, state);
@@ -83,4 +83,22 @@ test('administrador vê os indicadores por equipe no resumo', async ({ page }) =
   const table = page.getByRole('region', { name: 'Indicadores por equipe' });
   await expect(table.getByRole('rowheader', { name: 'Pipa 1' })).toBeVisible();
   await page.locator('.pp-indicators').screenshot({ path: 'test-results/indicadores.png' });
+});
+
+test('telas carregadas sob demanda: relatório Word e importação de Excel', async ({ page }) => {
+  const state = makeState();
+  state.snapshot.visits.push(completedVisit('j-today'));
+  await login(page, state);
+  await page.getByRole('button', { name: 'Importar Excel' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Fechar|Voltar|Cancelar/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Relatório Word (.docx)' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^relatorio-lavagem-\d{4}-\d{2}\.docx$/);
 });

@@ -55,8 +55,9 @@ export default function InstallApp() {
       setBusy(false);
     }
   }
+  // section, não aside: o CSS global fixa todo <aside> no rodapé do celular.
   return (
-    <aside className="install-area" aria-label="Aplicativo SUMA">
+    <section className="install-area" aria-label="Aplicativo SUMA">
       {offline && (
         <p className="connection-note" role="status">
           Sem internet. Conecte-se para entrar, consultar e enviar registros e fotos. Aguarde a
@@ -96,6 +97,6 @@ export default function InstallApp() {
           )}
         </>
       )}
-    </aside>
+    </section>
   );
 }

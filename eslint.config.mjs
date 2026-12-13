@@ -5,7 +5,16 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist-pages/**', 'node_modules/**', 'supabase/functions/**'] },
+  {
+    ignores: [
+      'dist-pages/**',
+      'dist-e2e/**',
+      'test-results/**',
+      'playwright-report/**',
+      'node_modules/**',
+      'supabase/functions/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -18,6 +27,10 @@ export default tseslint.config(
       // Áreas com rolagem própria (tabelas largas) precisam de foco para rolar pelo teclado.
       'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'] }],
     },
+  },
+  {
+    files: ['e2e/**/*.mjs', 'playwright.config.mjs', 'scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ['public/sw.js'],

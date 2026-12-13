@@ -34,7 +34,7 @@ import {
   canReprogram,
   localTime,
   openBacklog,
-  snapshotRows,
+  scheduleRows,
   statusLabels,
   teamIndicators,
   today,
@@ -249,7 +249,11 @@ export default function PipaHub({
       window.removeEventListener('offline', disconnected);
     };
   }, []);
-  const rows = snapshot ? snapshotRows(snapshot, month) : [],
+  // Programação do mês pela data programada; reprogramados só aparecem no filtro "Reprogramado".
+  const rows = snapshot
+      ? scheduleRows(snapshot, month, { rescheduled: status === 'rescheduled' })
+      : [],
+    scheduledInMonth = snapshot ? scheduleRows(snapshot, month).filter((r) => r.job).length : 0,
     query = search.trim().toLocaleLowerCase('pt-BR');
   const visible = rows.filter(
     (r) =>
@@ -728,10 +732,10 @@ export default function PipaHub({
                           <CalendarDays size={17} />
                           Programados no mês
                         </span>
-                        <strong>
-                          {snapshot.jobs.filter((j) => j.service_date.startsWith(month)).length}
-                        </strong>
-                        <small>inclui rascunhos e cancelamentos</small>
+                        <strong>{scheduledInMonth}</strong>
+                        <small>
+                          cada reprogramação conta uma vez; inclui rascunhos e cancelamentos
+                        </small>
                       </div>
                       <div>
                         <span>

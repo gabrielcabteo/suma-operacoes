@@ -42,10 +42,11 @@ const snapshot = {
   ],
 };
 const [p1, p2] = teamIndicators(snapshot, '2026-11', '2026-11-20');
-// Programados: liberados, não cancelados, do mês (rascunho, cancelado e outro mês ficam fora).
-assert.equal(p1.scheduled, 5);
+// Programados: liberados, não cancelados, do mês (rascunho, cancelado, outro mês e o original
+// reprogramado ficam fora: a reprogramação conta uma vez, no retorno).
+assert.equal(p1.scheduled, 4);
 assert.equal(p1.completed, 2);
-assert.equal(p1.completion, 2 / 5);
+assert.equal(p1.completion, 2 / 4);
 // Concluído depois da data programada não conta como no prazo.
 assert.equal(p1.onTime, 1);
 assert.equal(p1.onTimeRate, 0.5);

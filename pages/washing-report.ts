@@ -1,7 +1,7 @@
 import type { PipaClient } from './pipa-api';
 import type { Snapshot, Team, Visit } from './pipa-types';
 import { makeZip, download } from './archive-format';
-import { statusLabels } from './pipa-model.mjs';
+import { countedJobs, statusLabels } from './pipa-model.mjs';
 
 // Relatório mensal de lavagem em Word (.docx), montado à mão em OOXML.
 // Layout: cabeçalho com logos, capa com resumo por equipe, um bloco por atendimento
@@ -444,9 +444,8 @@ export async function createWashingDocx(
 
   // ---------- capa e resumo ----------
   const body: string[] = [];
-  const monthJobs = snapshot.jobs.filter(
-    (j) => j.service_date.startsWith(month) && j.published && !j.cancelled,
-  );
+  // Cada reprogramação conta uma vez (o original substituído pelo retorno não entra).
+  const monthJobs = countedJobs(snapshot, month);
   const done = visits.filter((v) => v.status === 'completed');
   const open = visits.filter((v) => ['partial', 'pending', 'in_progress'].includes(v.status));
   // Serviço extra = atendimento lançado sem vínculo com a programação do mês.

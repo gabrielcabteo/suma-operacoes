@@ -37,6 +37,12 @@ export function rowStatus(
   now?: string,
 ): string;
 export function snapshotRows(value: Snapshot, month: string, now?: string): Row[];
+export function scheduleRows(
+  value: Snapshot,
+  month: string,
+  options?: { rescheduled?: boolean; now?: string },
+): Row[];
+export function countedJobs(value: Snapshot, month: string, now?: string): Job[];
 export function openBacklog(value: Snapshot, now?: string): Row[];
 export type TeamIndicators = {
   team_id: string;

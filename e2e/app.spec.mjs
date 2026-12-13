@@ -135,3 +135,35 @@ test('ativa, testa e desativa os avisos de pendências neste aparelho', async ({
   await expect(card.getByRole('button', { name: 'Ativar avisos' })).toBeVisible();
   expect(state.push).toHaveLength(0);
 });
+
+test('mês inteiro: só serviços programados no mês e reprogramação uma vez', async ({ page }) => {
+  const state = makeState();
+  const month = state.snapshot.jobs[0].service_date.slice(0, 7);
+  const prev = new Date(month + '-15T12:00:00Z');
+  prev.setUTCMonth(prev.getUTCMonth() - 1);
+  const prevDay = prev.toISOString().slice(0, 7) + '-25';
+  const base = { ...state.snapshot.jobs[0], title: '', published: true, cancelled: false };
+  state.snapshot.jobs.push(
+    { ...base, id: 'j-prev', service_date: prevDay, title: 'Lavagem do mês anterior' },
+    { ...base, id: 'j-orig', service_date: month + '-01', title: 'Lavagem Reprogramada' },
+    {
+      ...base,
+      id: 'j-ret',
+      service_date: month + '-02',
+      title: 'Lavagem Reprogramada',
+      return_of: 'j-orig',
+    },
+  );
+  // Executado neste mês, mas programado no mês anterior.
+  state.snapshot.visits.push({
+    ...completedVisit('j-prev', month + '-01'),
+    title: 'Lavagem do mês anterior',
+  });
+  state.snapshot.returned = ['j-orig'];
+  await login(page, state);
+  await page.getByRole('button', { name: 'Ver mês inteiro' }).click();
+  const list = page.locator('article');
+  await expect(list.filter({ hasText: 'Lavagem da Praça Central' })).toHaveCount(1);
+  await expect(list.filter({ hasText: 'Lavagem do mês anterior' })).toHaveCount(0);
+  await expect(list.filter({ hasText: 'Lavagem Reprogramada' })).toHaveCount(1);
+});

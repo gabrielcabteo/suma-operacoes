@@ -358,6 +358,28 @@ export function snapshotRows(s, month, now = today()) {
         a.id.localeCompare(b.id),
     );
 }
+// Linhas da Programação do mês: o serviço programado aparece só no mês da data programada (mesmo
+// se executado em outro mês); o serviço extra, no mês da execução. O original reprogramado foi
+// substituído pelo retorno e não aparece de novo, a não ser que se peça (filtro "Reprogramado").
+export function scheduleRows(s, month, { rescheduled = false, now = today() } = {}) {
+  return snapshotRows(s, month, now).filter(
+    (r) =>
+      (r.job ? r.job.service_date.startsWith(month) : true) &&
+      (rescheduled || r.status !== 'rescheduled'),
+  );
+}
+// Serviços programados que contam no mês: liberados, não cancelados e não substituídos por retorno.
+export function countedJobs(s, month, now = today()) {
+  const byJob = new Map(s.visits.filter((v) => v.job_id).map((v) => [v.job_id, v])),
+    returned = new Set(s.returned || []);
+  return s.jobs.filter(
+    (j) =>
+      j.published &&
+      !j.cancelled &&
+      j.service_date.startsWith(month) &&
+      rowStatus(j, byJob.get(j.id) || null, returned, now) !== 'rescheduled',
+  );
+}
 // Pendências em aberto, de qualquer mês: liberadas, não canceladas, vencidas, sem retorno ativo e sem conclusão.
 export function openBacklog(s, now = today()) {
   const byJob = new Map(s.visits.filter((v) => v.job_id).map((v) => [v.job_id, v])),
@@ -505,15 +527,12 @@ export function washingCsv(s, month, people = {}) {
   return '\ufeff' + [csvHeaders, ...rows].map((row) => row.map(cell).join(';')).join('\r\n');
 }
 // Indicadores do mês por equipe: programação liberada, conclusão, prazo, atrasos, água e reabastecimentos.
-// "No prazo" = concluído até a data programada. Serviços extras (sem programação) contam à parte.
+// Cada reprogramação conta uma vez, na data mais recente. "No prazo" = concluído até a data programada. Serviços extras (sem programação) contam à parte.
 export function teamIndicators(s, month, now = today()) {
   const byJob = new Map(s.visits.filter((v) => v.job_id).map((v) => [v.job_id, v])),
     returned = new Set(s.returned || []);
   return s.teams.map((team) => {
-    const jobs = s.jobs.filter(
-      (j) =>
-        j.team_id === team.id && j.published && !j.cancelled && j.service_date.startsWith(month),
-    );
+    const jobs = countedJobs(s, month, now).filter((j) => j.team_id === team.id);
     const done = jobs.filter((j) => byJob.get(j.id)?.status === 'completed');
     const onTime = done.filter((j) => byJob.get(j.id).service_date <= j.service_date);
     const late = jobs.filter(

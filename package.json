@@ -30,6 +30,7 @@
     "read-excel-file": "9.3.10"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.4",
     "@playwright/test": "1.63.0",
     "@types/node": "22.19.19",

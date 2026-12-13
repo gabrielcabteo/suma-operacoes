@@ -144,7 +144,7 @@
   margin: 14px 0 23px;
 }
 .fo-breadcrumb span {
-  color: #98a29e;
+  color: #6a716f;
   font-weight: 400;
   margin-left: 7px;
 }
@@ -163,7 +163,7 @@
 .fo-title-row p {
   font-size: 13px;
   line-height: 1.65;
-  color: #72817f;
+  color: #657371;
   margin: 0;
 }
 .fo-app button,
@@ -200,7 +200,7 @@
   margin: 0;
   width: 166px;
   font-size: 11px;
-  color: #698077;
+  color: #60746c;
 }
 .fo-period input {
   margin-top: 6px;
@@ -220,7 +220,7 @@
 }
 .fo-period span {
   font-size: 11px;
-  color: #7c8c88;
+  color: #64716e;
 }
 .fo-period > button {
   font-size: 12px;
@@ -249,7 +249,7 @@
 }
 .fo-stats span {
   font-size: 11px;
-  color: #6b7c77;
+  color: #64736f;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -269,7 +269,7 @@
 }
 .fo-stats small {
   font-size: 10px;
-  color: #84908e;
+  color: #687270;
   line-height: 1.5;
   margin-top: auto;
 }
@@ -408,7 +408,7 @@
   gap: 12px;
   align-items: center;
   font-size: 10px;
-  color: #7c9188;
+  color: #62736b;
   margin-bottom: 8px;
 }
 .fo-record h3 {
@@ -418,7 +418,7 @@
 }
 .fo-record p {
   font-size: 12px;
-  color: #758981;
+  color: #62736c;
   margin: 0 0 7px;
   display: flex;
   align-items: center;
@@ -427,7 +427,7 @@
 }
 .fo-record small {
   font-size: 11px;
-  color: #81918b;
+  color: #66736e;
   overflow-wrap: anywhere;
 }
 .fo-record > button {
@@ -490,7 +490,7 @@
 }
 .fo-bottom-note {
   text-align: center;
-  color: #8a9791;
+  color: #67716d;
   font-size: 11px;
   line-height: 1.8;
   margin-top: 24px;
@@ -636,7 +636,7 @@
 .fo-muted {
   font-size: 11px;
   font-weight: 400;
-  color: #7e8f82;
+  color: #657268;
   line-height: 1.7;
 }
 .fo-upload {

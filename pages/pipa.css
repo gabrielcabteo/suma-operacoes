@@ -136,7 +136,7 @@
 .pp-admin-intro p {
   font-size: 13px;
   line-height: 1.7;
-  color: #66805b;
+  color: #4f6646;
   margin: 10px 0 0;
 }
 .pp-account-row {
@@ -330,7 +330,7 @@
 .pp-visit-summary > p {
   margin: 0;
   font-size: 12px;
-  color: #668174;
+  color: #5d756a;
   line-height: 1.8;
 }
 .pp-location-button {
@@ -412,7 +412,7 @@
 }
 .pp-adhoc p {
   font-size: 12px;
-  color: #7c8e80;
+  color: #647368;
   flex: 1;
   min-width: 220px;
 }

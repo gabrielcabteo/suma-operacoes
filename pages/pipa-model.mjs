@@ -504,3 +504,37 @@ export function washingCsv(s, month, people = {}) {
   });
   return '\ufeff' + [csvHeaders, ...rows].map((row) => row.map(cell).join(';')).join('\r\n');
 }
+// Indicadores do mês por equipe: programação liberada, conclusão, prazo, atrasos, água e reabastecimentos.
+// "No prazo" = concluído até a data programada. Serviços extras (sem programação) contam à parte.
+export function teamIndicators(s, month, now = today()) {
+  const byJob = new Map(s.visits.filter((v) => v.job_id).map((v) => [v.job_id, v])),
+    returned = new Set(s.returned || []);
+  return s.teams.map((team) => {
+    const jobs = s.jobs.filter(
+      (j) =>
+        j.team_id === team.id && j.published && !j.cancelled && j.service_date.startsWith(month),
+    );
+    const done = jobs.filter((j) => byJob.get(j.id)?.status === 'completed');
+    const onTime = done.filter((j) => byJob.get(j.id).service_date <= j.service_date);
+    const late = jobs.filter(
+      (j) => rowStatus(j, byJob.get(j.id) || null, returned, now) === 'overdue',
+    );
+    const executed = s.visits.filter(
+      (v) => v.team_id === team.id && v.service_date.startsWith(month) && v.status === 'completed',
+    );
+    const extras = executed.filter((v) => !v.job_id || !s.jobs.some((j) => j.id === v.job_id));
+    return {
+      team_id: team.id,
+      team: team.name,
+      scheduled: jobs.length,
+      completed: done.length,
+      completion: jobs.length ? done.length / jobs.length : null,
+      onTime: onTime.length,
+      onTimeRate: done.length ? onTime.length / done.length : null,
+      overdue: late.length,
+      extras: extras.length,
+      water: executed.reduce((n, v) => n + (v.water_liters || 0), 0),
+      refills: executed.reduce((n, v) => n + (v.refills || 0), 0),
+    };
+  });
+}

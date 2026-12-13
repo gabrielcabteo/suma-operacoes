@@ -38,6 +38,20 @@ export function rowStatus(
 ): string;
 export function snapshotRows(value: Snapshot, month: string, now?: string): Row[];
 export function openBacklog(value: Snapshot, now?: string): Row[];
+export type TeamIndicators = {
+  team_id: string;
+  team: string;
+  scheduled: number;
+  completed: number;
+  completion: number | null;
+  onTime: number;
+  onTimeRate: number | null;
+  overdue: number;
+  extras: number;
+  water: number;
+  refills: number;
+};
+export function teamIndicators(value: Snapshot, month: string, now?: string): TeamIndicators[];
 export function canReprogram(row: Row): boolean;
 export function brasilia(value: string | null | undefined): string;
 export const csvHeaders: string[];

@@ -742,3 +742,45 @@
   color: #a12d2d;
   white-space: nowrap;
 }
+.pp-indicators {
+  background: #fff;
+  border: 1px solid #dce5db;
+  border-radius: 10px;
+  padding: 18px;
+  margin: 18px 0;
+}
+.pp-indicators h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.pp-indicators-scroll {
+  overflow-x: auto;
+}
+.pp-indicators table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pp-indicators th,
+.pp-indicators td {
+  border-bottom: 1px solid #e1e8df;
+  padding: 10px 8px;
+  text-align: right;
+}
+.pp-indicators th:first-child {
+  text-align: left;
+}
+.pp-indicators thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #5d7268;
+}
+.pp-indicators small {
+  color: #5d7268;
+}
+.pp-indicator-alert {
+  color: #a85b31;
+  font-weight: 700;
+}

@@ -34,6 +34,7 @@ import {
   openBacklog,
   snapshotRows,
   statusLabels,
+  teamIndicators,
   today,
   washingCsv,
 } from './pipa-model.mjs';
@@ -48,6 +49,59 @@ import './field.css';
 import './pipa.css';
 type Tab = 'schedule' | 'reports' | 'drafts' | 'admin';
 type Editor = { job: Job | null; visit: Visit | null; draft: Draft | null; team: Team };
+const number = new Intl.NumberFormat('pt-BR');
+const percent = (v: number | null) =>
+  v === null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'percent' }).format(v);
+// Indicadores do mês por equipe, para o administrador acompanhar conclusão e prazo.
+function TeamIndicatorsTable({ rows }: { rows: ReturnType<typeof teamIndicators> }) {
+  return (
+    <section className="pp-indicators" aria-labelledby="pp-indicators-title">
+      <h2 id="pp-indicators-title">Indicadores por equipe</h2>
+      <div
+        className="pp-indicators-scroll"
+        role="region"
+        tabIndex={0}
+        aria-labelledby="pp-indicators-title"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Equipe</th>
+              <th scope="col">Programados</th>
+              <th scope="col">Concluídos</th>
+              <th scope="col">No prazo</th>
+              <th scope="col">Atrasados</th>
+              <th scope="col">Extras</th>
+              <th scope="col">Água (L)</th>
+              <th scope="col">Reabast.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.team_id}>
+                <th scope="row">{r.team}</th>
+                <td>{r.scheduled}</td>
+                <td>
+                  {r.completed} <small>({percent(r.completion)})</small>
+                </td>
+                <td>{percent(r.onTimeRate)}</td>
+                <td className={r.overdue ? 'pp-indicator-alert' : ''}>{r.overdue}</td>
+                <td>{r.extras}</td>
+                <td>{number.format(r.water)}</td>
+                <td>{r.refills}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="fo-muted">
+        Programados: serviços liberados e não cancelados do mês. No prazo: concluídos até a data
+        programada. Extras: concluídos sem programação. Água e reabastecimentos somam os concluídos
+        executados no mês.
+      </p>
+    </section>
+  );
+}
 export default function PipaHub({
   notice,
   name,
@@ -695,6 +749,9 @@ export default function PipaHub({
                         </small>
                       </div>
                     </section>
+                    {tab === 'reports' && snapshot.admin && (
+                      <TeamIndicatorsTable rows={teamIndicators(snapshot, month)} />
+                    )}
                     {tab === 'reports' && (
                       <div className="fo-report-note">
                         <Download size={25} />

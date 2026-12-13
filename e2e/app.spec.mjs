@@ -73,3 +73,14 @@ test('sem internet o início fica na fila e é enviado ao reconectar', async ({ 
   await expect.poll(() => state.saved.at(-1)?.status).toBe('in_progress');
   expect(state.saved).toHaveLength(1);
 });
+
+test('administrador vê os indicadores por equipe no resumo', async ({ page }) => {
+  await login(page, makeState());
+  await page
+    .getByRole('button', { name: /Resumo/ })
+    .first()
+    .click();
+  const table = page.getByRole('region', { name: 'Indicadores por equipe' });
+  await expect(table.getByRole('rowheader', { name: 'Pipa 1' })).toBeVisible();
+  await page.locator('.pp-indicators').screenshot({ path: 'test-results/indicadores.png' });
+});

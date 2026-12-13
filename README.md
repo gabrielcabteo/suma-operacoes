@@ -16,13 +16,13 @@ O endereço principal permanece https://gabrielcabteo.github.io/suma-operacoes/ 
 
 A Programação mostra no topo as **pendências em aberto** dos últimos 180 dias, de qualquer mês: serviços liberados, com data vencida e ainda não concluídos (Atrasado, Em andamento, Parcial ou Pendente), com os dias de atraso. O administrador usa **Reprogramar retorno** para criar um novo serviço ligado ao original, com data, equipe e motivo. O registro original, as fotos e a auditoria não mudam; o original passa a aparecer como **Reprogramado** e sai das pendências. Cancelar o retorno devolve o original às pendências. **Liberar programação** publica os serviços do mês sem trocar o arquivo de origem. O CSV traz os horários no fuso de Brasília, os nomes dos autores e a coluna do serviço original de cada retorno.
 
-O esquema está em `supabase/20261118_pipa_backlog_and_returns.sql` e deve ser aplicado **antes** de publicar a interface nova. Verificação: `node pages/pipa-backlog.test.mjs`.
+O esquema está em `supabase/migrations/20261118232917_pipa_backlog_and_returns.sql` e deve ser aplicado **antes** de publicar a interface nova. Verificação: `node pages/pipa-backlog.test.mjs`.
 
 ## Dados e proteção
 
 A sessão permanece salva no mesmo navegador/aparelho ao fechar e reabrir o site, com renovação automática pelo Supabase. **Sair / trocar conta** encerra a sessão desse navegador e atualiza as abas abertas. O login anterior por aba é migrado ao abrir a atualização. Não são armazenadas senhas. A validação do usuário no servidor e de suas permissões continua obrigatória; falhas temporárias de conexão oferecem nova tentativa sem apagar o acesso salvo. Uma troca de conta descarta a tela e os dados em memória da conta anterior.
 
-A extensão aditiva está em `supabase/pipa_pilot.sql`; o acesso para iniciar serviços programados é ajustado por `pipa_start_authorization.sql` e `pipa_start_record_check.sql`. Políticas de RLS limitam cada equipe, o administrador conserva a visão geral e o histórico é somente leitura. Reimportações preservam atendimentos iniciados. Referências estáveis do Excel permitem reconhecer revisões; sem referência, a identidade é dia/local/equipe. Linhas omitidas numa revisão não são apagadas.
+A extensão aditiva está em `supabase/migrations/20261029092239_washing_two_team_pilot.sql`; o acesso para iniciar serviços programados é ajustado por `20261029232333_pipa_assigned_job_start.sql` e `20261029232445_pipa_start_record_check.sql`. Políticas de RLS limitam cada equipe, o administrador conserva a visão geral e o histórico é somente leitura. Reimportações preservam atendimentos iniciados. Referências estáveis do Excel permitem reconhecer revisões; sem referência, a identidade é dia/local/equipe. Linhas omitidas numa revisão não são apagadas.
 
 Rascunhos e fotos em preparação são mantidos em IndexedDB por conta/aparelho. Só envios explicitamente confirmados pelo usuário entram na fila. A fila usa identificadores e controle de versão para evitar repetição e sobrescrita concorrente. Envie com conexão; após fechar a página, reabra o site com internet. Isso não é um aplicativo totalmente offline e dados locais podem ser removidos pelo navegador ou pelo usuário.
 
@@ -32,7 +32,7 @@ A consulta de rua e bairro pelo Photon/Komoot foi autorizada pelo responsável. 
 
 O GPS guarda coordenadas, precisão e horário no banco existente. A função exige JWT válido e conta ativa de administrador ou vinculada a um pipa. O cache privado dura sete dias e o limitador global permite uma nova consulta a cada dois segundos. Sem resposta do provedor, as coordenadas permanecem no formulário, com opção de endereço manual ou de atendimento anterior próximo. Não há consulta periódica nem rastreamento em segundo plano.
 
-Fontes do endereço: Photon/Komoot e dados © OpenStreetMap, com crédito na tela. O código de autorização e cache está em `supabase/pipa_geocoding_authorized.sql`; os arquivos da função estão em `supabase/functions/pipa-location`. `pipa_location_local.sql` é apenas uma nota histórica e não deve remover o cache, agora em uso. Não reaplique os SQLs no projeto existente.
+Fontes do endereço: Photon/Komoot e dados © OpenStreetMap, com crédito na tela. O código de autorização e cache está em `supabase/migrations/20261029234435_pipa_photon_authorized_lookup.sql`; os arquivos da função estão em `supabase/functions/pipa-location`. `supabase/notes/pipa_location_local.sql` é apenas uma nota histórica e não deve remover o cache, agora em uso. Não reaplique os SQLs no projeto existente.
 
 ## Validação
 
@@ -56,7 +56,7 @@ Sistema piloto para registrar varrição de vias públicas em Ribeirão Preto. I
 
 ## Conectar armazenamento e autenticação
 
-1. O projeto `suma-operacoes` já foi criado em São Paulo e o esquema foi aplicado. **Não reaplique** o SQL de instalação nesse projeto. O arquivo `supabase/001_operations.sql` serve como referência para projetos novos.
+1. O projeto `suma-operacoes` já foi criado em São Paulo e o esquema foi aplicado. **Não reaplique** o SQL de instalação nesse projeto. O arquivo `supabase/migrations/20261026231735_operations_base.sql` serve como referência para projetos novos.
 2. Usuários confirmados são inscritos automaticamente em `public.members` como `worker`, inclusive os usuários confirmados que já existiam. O administrador já aprovado permanece como único `admin`. Trabalhadores consultam seus próprios registros; o administrador consulta todos. Não há promoção de novos administradores pelo cliente.
 3. `pages/supabase-config.json` contém somente URL e chave **publishable pública**, próprias para frontend. Não contém senha, token de usuário, service_role ou chave administrativa. A segurança é imposta por RLS e bucket privado. As variáveis opcionais `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` do GitHub Actions podem substituir essa configuração.
 4. Alterações em `pages/supabase-config.json` disparam o workflow **pages build and deployment**. Sem configuração válida, o frontend não permite salvar.
@@ -74,7 +74,7 @@ Em **Relatórios e CSV**, escolha o mês e use **CSV completo do mês**. A expor
 
 A conta administrativa existente consulta e edita todos os novos atendimentos. Colaboradores consultam e editam apenas os próprios. Autor, identidade e evidências ficam preservados; edições usam `updated_at` para rejeitar alterações concorrentes. Cancelar mantém o registro no fechamento. Consultas usam paginação por ID, sem limite global de 1.000 linhas. O CSV é gerado sob demanda, sem entrega automática agendada.
 
-O esquema aditivo está em `supabase/operational_entries.sql`, aplicado pelo MCP com o nome `add_operational_entries_demands_washing`. Não reaplique o arquivo no projeto existente. Verificações do formato e validação: `node pages/field-model.test.mjs`.
+O esquema aditivo está em `supabase/migrations/20261029082519_add_operational_entries_demands_washing.sql`, aplicado pelo MCP com o nome `add_operational_entries_demands_washing`. Não reaplique o arquivo no projeto existente. Verificações do formato e validação: `node pages/field-model.test.mjs`.
 
 ## Funcionalidades
 

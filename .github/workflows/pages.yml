@@ -2,7 +2,15 @@ name: pages build and deployment
 on:
   push:
     branches: [main]
-    paths: ['pages/**', 'public/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/pages.yml']
+    paths:
+      [
+        'pages/**',
+        'public/**',
+        'package.json',
+        'pnpm-lock.yaml',
+        'pnpm-workspace.yaml',
+        '.github/workflows/pages.yml',
+      ]
   workflow_dispatch:
 permissions:
   contents: read

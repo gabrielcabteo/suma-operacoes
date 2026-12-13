@@ -8,10 +8,10 @@ Abra https://console.cloud.google.com/auth/overview e crie/selecione o projeto d
 
 Em **Clients → Create client → Web application**, configure:
 
-| Campo | Valor |
-| --- | --- |
-| Authorized JavaScript origins | `https://gabrielcabteo.github.io` |
-| Authorized redirect URIs | `https://wpkprybiqhzfobeurqtn.supabase.co/auth/v1/callback` |
+| Campo                         | Valor                                                       |
+| ----------------------------- | ----------------------------------------------------------- |
+| Authorized JavaScript origins | `https://gabrielcabteo.github.io`                           |
+| Authorized redirect URIs      | `https://wpkprybiqhzfobeurqtn.supabase.co/auth/v1/callback` |
 
 Se o aplicativo Google estiver em modo de teste, adicione os usuários permitidos em **Audience → Test users**. Configure o público adequado antes de disponibilizar a todos os colaboradores. Siga eventuais solicitações de consentimento ou verificação mostradas pelo Google.
 
@@ -44,5 +44,6 @@ O login convencional com e-mail e senha permanece disponível para contas que po
 O código e a compilação foram verificados. Foram testados com mocks: PKCE, callback no domínio correto, provedor desativado, sessão inválida e bloqueio de usuários sem autorização. O login real só pode ser validado depois de cadastrar as credenciais e configurar as URLs acima.
 
 Fontes oficiais:
+
 - https://supabase.com/docs/guides/auth/social-sign-in/auth-google
 - https://supabase.com/docs/guides/auth/redirect-urls

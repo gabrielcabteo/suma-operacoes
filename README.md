@@ -40,7 +40,6 @@ Fontes do endereço: Photon/Komoot e dados © OpenStreetMap, com crédito na tel
 
 ---
 
-
 ## Referência da versão anterior
 
 # SUMA Brasil — Operações
@@ -126,7 +125,7 @@ O CI (`source-check.yml`) roda formatação, lint, tipos, testes e build em cada
 
 ## Antes do uso pela equipe
 
-É necessário configurar acesso dos colaboradores e permissões por função, testar câmera e envio de fotos em celulares reais, definir backup, retenção das imagens e limites de uso. Na versão Pages, a proteção dos dados é feita pelo Supabase Auth e pelas políticas RLS. 
+É necessário configurar acesso dos colaboradores e permissões por função, testar câmera e envio de fotos em celulares reais, definir backup, retenção das imagens e limites de uso. Na versão Pages, a proteção dos dados é feita pelo Supabase Auth e pelas políticas RLS.
 
 A versão Pages pode funcionar de forma independente do Sites após configurar Supabase Auth, banco e armazenamento. GitHub Pages sozinho não executa as APIs antigas de D1/R2. A eventual gratuidade depende das franquias efetivas do provedor e do volume acumulado de imagens.
 
@@ -151,4 +150,3 @@ No Supabase, abra Authentication → Users, selecione o usuário e use Ban user.
 A tela de entrada inclui **Criar conta** e **Esqueci minha senha**. Depois do login, **Minha conta** permite editar o nome e alterar a senha exclusiva do SUMA Operações. O e-mail é somente leitura e não há campo para elevar permissões. Novos usuários confirmados continuam entrando como colaboradores.
 
 Consulte [Cadastro e configuração da conta](documentation/account.md) para os fluxos de confirmação, recuperação e limites do envio de e-mails. Os testes são simulados; não foram enviados e-mails ou alteradas credenciais reais durante a implementação.
-

@@ -20,6 +20,12 @@ test('administrador vê a programação e as pendências em aberto', async ({ pa
   await expect(page.getByText('Lavagem da Praça Central').first()).toBeVisible();
   const backlog = page.getByRole('region', { name: 'Pendências em aberto' });
   await expect(backlog.getByText('Lavagem do Terminal')).toBeVisible();
+  // O menu mostra quantas pendências estão em aberto, em qualquer aba.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Lavagens' })
+      .getByRole('button', { name: /Programação 1 pendências em aberto/ }),
+  ).toBeVisible();
 });
 
 test('pipeiro inicia e finaliza um serviço com água, reabastecimentos e justificativa', async ({

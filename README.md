@@ -16,7 +16,13 @@ O endereço principal permanece https://gabrielcabteo.github.io/suma-operacoes/ 
 
 A Programação mostra no topo as **pendências em aberto** dos últimos 180 dias, de qualquer mês: serviços liberados, com data vencida e ainda não concluídos (Atrasado, Em andamento, Parcial ou Pendente), com os dias de atraso. O administrador usa **Reprogramar retorno** para criar um novo serviço ligado ao original, com data, equipe e motivo. O registro original, as fotos e a auditoria não mudam; o original passa a aparecer como **Reprogramado** e sai das pendências. Cancelar o retorno devolve o original às pendências. **Liberar programação** publica os serviços do mês sem trocar o arquivo de origem. O CSV traz os horários no fuso de Brasília, os nomes dos autores e a coluna do serviço original de cada retorno.
 
+O botão **Programação** do menu mostra um contador vermelho com o número de pendências em aberto, visível em qualquer aba.
+
 O esquema está em `supabase/migrations/20261118232917_pipa_backlog_and_returns.sql` e deve ser aplicado **antes** de publicar a interface nova. Verificação: `node pages/pipa-backlog.test.mjs`.
+
+## Indicadores por equipe
+
+Em **Resumo e CSV**, o administrador vê por equipe: programados (liberados e não cancelados do mês), concluídos e a porcentagem do programado, concluídos no prazo (até a data programada), atrasados em aberto, serviços extras, água e reabastecimentos. Cálculo em `teamIndicators` (`pages/pipa-model.mjs`), verificado por `node pages/pipa-indicators.test.mjs`.
 
 ## Dados e proteção
 

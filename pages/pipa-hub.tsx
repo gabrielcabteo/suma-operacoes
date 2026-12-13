@@ -419,6 +419,15 @@ export default function PipaHub({
           <button className={tab === 'schedule' ? 'active' : ''} onClick={() => setTab('schedule')}>
             <CalendarDays size={21} />
             <span>{snapshot?.admin ? 'Programação' : 'Minha programação'}</span>
+            {backlog.length > 0 && (
+              <b
+                className="pp-badge"
+                title="Pendências em aberto (serviços vencidos não concluídos)"
+              >
+                {backlog.length}
+                <span className="pp-visually-hidden"> pendências em aberto</span>
+              </b>
+            )}
           </button>
           {snapshot?.admin && (
             <button

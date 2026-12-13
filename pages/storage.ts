@@ -1,7 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {makeAuthStorage} from './auth-storage';
 import {SessionRestoreError,verifiedSessionUser} from './auth-session';
-import type {OperationsClient,Operation,OperationFields} from '../app/data-client';
+import type {OperationsClient,Operation,OperationFields} from './operation-types';
 import projectConfig from './supabase-config.json';
 export const projectUrl=(import.meta.env.VITE_SUPABASE_URL||projectConfig.url).replace(/\/$/,'');
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||projectConfig.publishableKey;

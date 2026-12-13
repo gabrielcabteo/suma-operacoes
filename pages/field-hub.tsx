@@ -1,6 +1,6 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {ClipboardList,Droplets,BarChart3,Plus,Download,Search,RefreshCw,ArrowUpRight,CheckCircle2,Clock3,Truck,Leaf,MapPin} from 'lucide-react';
-import type {Operation} from '../app/data-client';
+import type {Operation} from './operation-types';
 import {fieldClient,type FieldClient} from './field-api';
 import type {FieldEntry,Module} from './field-types';
 import {statusLabels,moduleLabels,monthlyCsv,today} from './field-model.mjs';

@@ -2,7 +2,7 @@ name: pages build and deployment
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'pages/**', 'public/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/pages.yml']
+    paths: ['pages/**', 'public/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          pnpm build:pages
+          pnpm build
           touch dist-pages/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5

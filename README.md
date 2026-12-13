@@ -53,7 +53,7 @@ Sistema piloto para registrar varrição de vias públicas em Ribeirão Preto. I
 - **GitHub Pages:** agora publica a interface COMPLETA do sistema, sem página de acesso ou redirecionamento. O domínio permanece durante o uso.
 - **Armazenamento:** Supabase conectado com autenticação, permissões por usuário e bucket privado `evidencias`. Contas com e-mail confirmado entram automaticamente como colaboradores. A conta administrativa existente é preservada.
 - **Hospedagem anterior:** https://varricao-rp-operacoes.sleekvenus20.chatgpt.site continua separada, com seus bindings D1/R2 e acesso privado. Dados e fotos existentes não são migrados automaticamente.
-- **Código:** o repositório mantém também as APIs da hospedagem anterior. O build de Pages usa somente a interface e o adaptador de Supabase; essas APIs não são executadas no Pages.
+- **Código:** o código da hospedagem anterior (Next/vinext, D1/R2, APIs `app/api`) foi retirado deste repositório em dezembro de 2026. Ele continua disponível no histórico do git, no commit `8d60d28`, caso precise ser consultado ou publicado de novo.
 
 ## Conectar armazenamento e autenticação
 
@@ -100,33 +100,33 @@ Requisitos: Node.js 24 e pnpm 11.25.0.
 corepack enable
 corepack prepare pnpm@11.25.0 --activate
 pnpm install --frozen-lockfile
-pnpm exec tsc --noEmit
-pnpm build
+pnpm dev            # servidor local do Vite
+pnpm test           # testes do modelo (pipas, varrição, endereço, login)
+pnpm test:e2e       # testes de interface no navegador (Playwright)
+pnpm lint           # ESLint (regras de hooks do React e acessibilidade)
+pnpm format         # formata o código com Prettier
+pnpm typecheck
+pnpm build          # testes + build de produção em dist-pages/
 ```
 
-Para desenvolvimento local: `pnpm dev`. A primeira geração do build prepara a configuração local do Wrangler. Aplique as migrações apenas no banco local antes de testar o salvamento:
-
-```sh
-pnpm exec wrangler d1 execute DB --local --persist-to .wrangler/state --config dist/server/wrangler.json --file drizzle/0000_condemned_junta.sql
-```
-
-O desenvolvimento precisa dos bindings `DB` (D1) e `BUCKET` (R2). A configuração `.openai/hosting.json` identifica o Site existente; ela não contém chaves secretas e não provisiona uma conta Cloudflare própria.
+O CI (`source-check.yml`) roda formatação, lint, tipos, testes e build em cada push e pull request.
 
 ## Estrutura
 
-- `app/page.tsx`: formulário, consultas e relatórios.
-- `app/globals.css`: identidade visual e experiência móvel.
-- `app/api/operations/route.ts`: leitura e criação dos registros.
-- `app/api/photos/[id]/route.ts`: acesso às imagens.
-- `db/` e `drizzle/`: esquema e migrações.
-- `public/suma-brasil.png`: marca usada na interface.
-- `pages/`: entrada da aplicação estática, login e adaptador Supabase.
-- `supabase/001_operations.sql`: esquema, políticas e bucket privado.
+- `pages/`: aplicação (Vite + React), login e adaptador Supabase.
+  - `main.tsx`: entrada, sessão e cabeçalho.
+  - `pipa-*.tsx` / `pipa-model.mjs`: módulo de lavagens com pipas.
+  - `field-*` e `archive-*`: módulos anteriores (demandas e varrição), mantidos no código.
+  - `washing-report.ts`: relatório mensal em Word.
+- `e2e/`: testes de interface com Playwright.
+- `public/`: ícones, manifesto, service worker e logos do relatório.
+- `supabase/migrations/`: migrações SQL em ordem (ver `supabase/migrations/README.md`).
+- `supabase/functions/pipa-location`: função de endereço.
 - `.github/workflows/`: publicação de Pages e validação do código.
 
 ## Antes do uso pela equipe
 
-É necessário configurar acesso dos colaboradores e permissões por função, testar câmera e envio de fotos em celulares reais, definir backup, retenção das imagens e limites de uso. Na versão Pages, a proteção dos dados é feita pelo Supabase Auth e pelas políticas RLS. As APIs antigas de Sites não devem ser expostas em outro servidor sem autenticação própria.
+É necessário configurar acesso dos colaboradores e permissões por função, testar câmera e envio de fotos em celulares reais, definir backup, retenção das imagens e limites de uso. Na versão Pages, a proteção dos dados é feita pelo Supabase Auth e pelas políticas RLS. 
 
 A versão Pages pode funcionar de forma independente do Sites após configurar Supabase Auth, banco e armazenamento. GitHub Pages sozinho não executa as APIs antigas de D1/R2. A eventual gratuidade depende das franquias efetivas do provedor e do volume acumulado de imagens.
 

@@ -1,4 +1,4 @@
-import type {Operation} from '../app/data-client';
+import type {Operation} from './operation-types';
 export function monthRange(month:string){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('Escolha um mês válido.');const [year,m]=month.split('-').map(Number);return [month+'-01',month+'-'+new Date(Date.UTC(year,m,0)).getUTCDate()] as const;}
 export function photoName(path:string){if(!/^[a-f0-9-]+\/[a-f0-9-]+\/[0-2]\.jpg$/i.test(path))throw Error('Caminho de foto inválido.');return 'fotos/'+path;}
 const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));

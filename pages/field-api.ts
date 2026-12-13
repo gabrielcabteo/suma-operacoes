@@ -1,5 +1,5 @@
 import {supabase} from './storage';
-import type {Operation} from '../app/data-client';
+import type {Operation} from './operation-types';
 import type {EntryFields,FieldEntry} from './field-types';
 import {monthRange,validateEntry} from './field-model.mjs';
 export interface FieldClient {

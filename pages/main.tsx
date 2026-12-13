@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import '../app/globals.css';
+import './globals.css';
 import './pages.css';
 import PipaHub from './pipa-hub';
 import InstallApp from './install-app';

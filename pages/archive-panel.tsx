@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import type {Operation} from '../app/data-client';
+import type {Operation} from './operation-types';
 import {supabase} from './storage';
 import {download,makeZip,monthRange,photoName,reportFiles} from './archive-format';
 export default function ArchivePanel({onClose}:{onClose:()=>void}){const dialog=useRef<HTMLDialogElement>(null);const [month,setMonth]=useState(new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,7)),[rows,setRows]=useState<Operation[]|null>(null),[usage,setUsage]=useState<{bytes:number,files:number}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[progress,setProgress]=useState(''),[sent,setSent]=useState<number[]>([]),[checked,setChecked]=useState(false);const cancel=useRef(false);

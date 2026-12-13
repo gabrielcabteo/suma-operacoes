@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useEffectEvent,
+  useLayoutEffect,
+  type ReactNode,
+} from 'react';
 import {
   BarChart3,
   CalendarDays,
@@ -22,7 +30,6 @@ import { pipaClient, PipaError, type PipaClient } from './pipa-api';
 import { listDrafts, markDraftError, removeDraft } from './pipa-drafts';
 import {
   canReprogram,
-  jobKey,
   localTime,
   openBacklog,
   snapshotRows,
@@ -71,8 +78,11 @@ export default function PipaHub({
     [importOpen, setImportOpen] = useState(false),
     [history, setHistory] = useState<{ entity: string; id: string } | null>(null),
     [reprogram, setReprogram] = useState<Row | null>(null);
+  // Valores mais recentes para a sincronização, que roda fora do ciclo de renderização.
   const current = useRef({ snapshot, editor, month });
-  current.current = { snapshot, editor, month };
+  useLayoutEffect(() => {
+    current.current = { snapshot, editor, month };
+  });
   const syncLock = useRef(false),
     retryAfter = useRef(0);
   const load = useCallback(async () => {
@@ -152,21 +162,28 @@ export default function PipaHub({
     }
   }
   useEffect(() => {
+    // Busca a programação ao abrir e ao trocar de mês.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+  const startSync = useEffectEvent(() => {
+    void loadDrafts();
+    void sync();
+  });
+  const reconnect = useEffectEvent(() => {
+    setOnline(true);
+    retryAfter.current = 0;
+    void load();
+    void sync(true);
+  });
+  const userId = snapshot?.user_id;
   useEffect(() => {
-    if (snapshot?.user_id) {
-      void loadDrafts();
-      void sync();
-    }
-  }, [snapshot?.user_id]);
+    // Envia rascunhos pendentes assim que a conta é conhecida.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (userId) startSync();
+  }, [userId]);
   useEffect(() => {
-    const connected = () => {
-        setOnline(true);
-        retryAfter.current = 0;
-        void load();
-        void sync(true);
-      },
+    const connected = () => reconnect(),
       disconnected = () => setOnline(false);
     window.addEventListener('online', connected);
     window.addEventListener('offline', disconnected);
@@ -174,7 +191,7 @@ export default function PipaHub({
       window.removeEventListener('online', connected);
       window.removeEventListener('offline', disconnected);
     };
-  }, [load]);
+  }, []);
   const rows = snapshot ? snapshotRows(snapshot, month) : [],
     query = search.trim().toLocaleLowerCase('pt-BR');
   const visible = rows.filter(

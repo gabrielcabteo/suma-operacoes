@@ -159,7 +159,12 @@ export default function ImportDialog({
                     />
                   </label>
                 </div>
-                <div className="pp-sheet-sample" tabIndex={0} aria-label="Amostra da planilha">
+                <div
+                  className="pp-sheet-sample"
+                  role="region"
+                  tabIndex={0}
+                  aria-label="Amostra da planilha"
+                >
                   <table>
                     <tbody>
                       {data.slice(Math.max(0, header - 1), header + 2).map((r, i) => (

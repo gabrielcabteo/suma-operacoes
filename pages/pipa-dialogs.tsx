@@ -17,9 +17,10 @@ export function PipaModal({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const old = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
+    const element = dialog.current;
+    element?.showModal();
     return () => {
-      dialog.current?.close();
+      element?.close();
       old?.focus();
     };
   }, []);

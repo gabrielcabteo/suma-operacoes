@@ -50,6 +50,8 @@ export default function FieldHub({
     [editor, setEditor] = useState<{ kind: Module; row: FieldEntry | null } | null>(null);
   useEffect(() => {
     let active = true;
+    // Reinicia a consulta ao trocar de mês ou atualizar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError('');
     setEntries([]);

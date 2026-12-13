@@ -1,3 +1,7 @@
+// Textos que começam com = + @ - (após espaços ou caracteres de controle) viram fórmula no Excel.
+// eslint-disable-next-line no-control-regex
+const FORMULA_START = /^[\s\u0000-\u001f]*[=+@-]/;
+
 export const statusLabels = {
   planned: 'Programada',
   in_progress: 'Em andamento',
@@ -148,7 +152,7 @@ export const csvHeaders = [
 const cell = (v) =>
   '"' +
   String(v ?? '')
-    .replace(/^[\s\u0000-\u001f]*[=+@-]/, "'$&")
+    .replace(FORMULA_START, "'$&")
     .replaceAll('"', '""') +
   '"';
 export function monthlyCsv(entries, sweeps = []) {

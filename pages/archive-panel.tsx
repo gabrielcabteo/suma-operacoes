@@ -17,10 +17,11 @@ export default function ArchivePanel({ onClose }: { onClose: () => void }) {
   const cancel = useRef(false);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
+    const element = dialog.current;
+    element?.showModal();
     return () => {
       cancel.current = true;
-      dialog.current?.close();
+      element?.close();
       previous?.focus();
     };
   }, []);
@@ -119,6 +120,8 @@ export default function ArchivePanel({ onClose }: { onClose: () => void }) {
     >
       <div className="account-panel-heading">
         <h2 id="archive-title">Fechamento mensal</h2>
+        {/* Num diálogo modal, o foco inicial vai para o botão de fechar. */}
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <button autoFocus disabled={busy} onClick={onClose}>
           Voltar
         </button>

@@ -167,6 +167,8 @@ export default function PipaAdmin({
     [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
+    // Recarrega a lista de contas ao abrir e ao tocar em Atualizar contas.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     client
       .accounts()

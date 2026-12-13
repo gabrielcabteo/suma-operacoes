@@ -241,7 +241,7 @@ test('the real Supabase SDK restores, refreshes and removes a persistent session
   };
   let refreshes = 0,
     verified = 0;
-  const fetchFixture = async (input, init) => {
+  const fetchFixture = async (input) => {
     const url = new URL(String(input));
     if (url.pathname === '/auth/v1/token') {
       if (url.searchParams.get('grant_type') === 'refresh_token') refreshes++;

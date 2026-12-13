@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useEffectEvent } from 'react';
 import { Camera, Check, LocateFixed, Play, Save, X } from 'lucide-react';
 import { PipaModal } from './pipa-dialogs';
 import { PipaError, type PipaClient } from './pipa-api';
@@ -124,16 +124,18 @@ export default function VisitDialog({
     setPreview(next);
     return () => next.forEach((p) => URL.revokeObjectURL(p.url));
   }, [photos]);
+  const saveDraft = useEffectEvent(() => {
+    void putDraft(makeDraft('draft'))
+      .then(() => {
+        setDraftMessage('Rascunho guardado neste aparelho.');
+        onDraftChanged();
+      })
+      .catch((e) => setDraftMessage(e.message));
+  });
   useEffect(() => {
     if (!dirty || busy || preparing) return;
-    timer.current = setTimeout(() => {
-      void putDraft(makeDraft('draft'))
-        .then(() => {
-          setDraftMessage('Rascunho guardado neste aparelho.');
-          onDraftChanged();
-        })
-        .catch((e) => setDraftMessage(e.message));
-    }, 500);
+    // Guarda o rascunho meio segundo depois da última alteração.
+    timer.current = setTimeout(saveDraft, 500);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Camera, Check, ChevronRight, X, MapPin, Truck, ClipboardList } from 'lucide-react';
+import { Camera, Check, X, MapPin, Truck, ClipboardList } from 'lucide-react';
 import type { EntryFields, FieldEntry, Module } from './field-types';
 import type { FieldClient } from './field-api';
 import { blankEntry, statusLabels, priorityLabels, validateEntry } from './field-model.mjs';
@@ -58,10 +58,11 @@ export default function FieldEditor({
     [existingUrls, setExistingUrls] = useState<string[]>([]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
+    const element = dialog.current;
+    element?.showModal();
     return () => {
       photoRefs.current.forEach((p) => URL.revokeObjectURL(p.url));
-      dialog.current?.close();
+      element?.close();
       previous?.focus();
     };
   }, []);

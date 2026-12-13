@@ -28,7 +28,8 @@ export default function AccountPanel({
   useEffect(() => {
     let active = true;
     const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
+    const element = dialog.current;
+    element?.showModal();
     loadAccount()
       .then((p) => {
         if (active) {
@@ -40,7 +41,7 @@ export default function AccountPanel({
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
-      dialog.current?.close();
+      element?.close();
       previous?.focus();
     };
   }, []);
@@ -98,6 +99,8 @@ export default function AccountPanel({
     >
       <div className="account-panel-heading">
         <h2 id="account-title">{recoveryMode ? 'Definir nova senha' : 'Minha conta'}</h2>
+        {/* Num diálogo modal, o foco inicial vai para o botão de fechar. */}
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <button autoFocus disabled={busy} onClick={onClose} aria-label="Voltar ao sistema">
           Voltar
         </button>

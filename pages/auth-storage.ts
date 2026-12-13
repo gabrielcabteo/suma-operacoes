@@ -6,7 +6,9 @@ export function makeAuthStorage(tab: Storage, shared: Storage, now = () => Date.
   const remove = (storage: Storage, key: string) => {
     try {
       storage.removeItem(key);
-    } catch {}
+    } catch {
+      // Armazenamento bloqueado ou cheio: segue sem esta etapa.
+    }
   };
   return {
     getItem(key: string) {
@@ -18,7 +20,9 @@ export function makeAuthStorage(tab: Storage, shared: Storage, now = () => Date.
             try {
               const stored = JSON.parse(saved) as { value: string; expires: number };
               if (stored.expires > now() && typeof stored.value === 'string') return stored.value;
-            } catch {}
+            } catch {
+              // Armazenamento bloqueado ou cheio: segue sem esta etapa.
+            }
             remove(shared, key);
             remove(tab, key);
             return null;
@@ -28,7 +32,9 @@ export function makeAuthStorage(tab: Storage, shared: Storage, now = () => Date.
         if (saved !== null) {
           try {
             shared.setItem(marker(key), '1');
-          } catch {}
+          } catch {
+            // Armazenamento bloqueado ou cheio: segue sem esta etapa.
+          }
           remove(tab, key);
           return saved;
         }
@@ -71,7 +77,9 @@ export function makeAuthStorage(tab: Storage, shared: Storage, now = () => Date.
       if (!isVerifier(key)) {
         try {
           shared.setItem(marker(key), '1');
-        } catch {}
+        } catch {
+          // Armazenamento bloqueado ou cheio: segue sem esta etapa.
+        }
       }
     },
   };

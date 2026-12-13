@@ -15,8 +15,6 @@ import {
   signInWithGoogle,
   googleProviderEnabled,
   clearSession,
-  storageClient,
-  unavailableClient,
 } from './storage';
 function GoogleLogo() {
   return (
@@ -42,8 +40,7 @@ function GoogleLogo() {
 }
 function Root() {
   const [profileName, setProfileName] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false),
-    [logged, setLogged] = useState(false),
+  const [logged, setLogged] = useState(false),
     [checking, setChecking] = useState(configured),
     [pending, setPending] = useState(false),
     [account, setAccount] = useState(''),
@@ -79,7 +76,6 @@ function Root() {
       setUserId(access.userId);
       retryNeeded.current = false;
       setRestoreFailed(false);
-      setIsAdmin(access.admin);
       setLogged(access.authorized);
       setPending(access.signedIn && !access.authorized);
       setAccount(access.email);
@@ -170,6 +166,8 @@ function Root() {
       .catch(() => {});
     return () => {
       alive = false;
+      // Invalida verificações ainda em andamento (contador, não elemento DOM).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       ++generation.current;
       if (scheduledCheck.current !== undefined) clearTimeout(scheduledCheck.current);
       window.removeEventListener('online', reconnect);

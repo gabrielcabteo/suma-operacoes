@@ -1,0 +1,140 @@
+// Simula o Supabase (Auth, REST e RPC) no navegador do teste. Nenhum dado real é usado.
+export const SUPABASE_URL = 'https://fake-supabase.test';
+
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+  new Date(),
+);
+const daysAgo = (n) => {
+  const d = new Date(today + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+};
+const now = new Date().toISOString();
+const team = (id, name) => ({
+  id,
+  name,
+  driver: 'Motorista ' + name,
+  vehicle: 'ABC-1234',
+  helpers: 'Ajudante',
+  updated_at: now,
+});
+const job = (id, date, title, extra = {}) => ({
+  id,
+  team_id: 'pipa-1',
+  service_date: date,
+  sequence: 1,
+  title,
+  location: 'Rua das Flores, 100',
+  neighborhood: 'Centro',
+  target: 'Praça',
+  notes: '',
+  priority: 'normal',
+  source_ref: '',
+  maps_url: '',
+  source_file: '',
+  published: true,
+  cancelled: false,
+  author_id: 'admin-1',
+  created_at: now,
+  updated_at: now,
+  return_of: null,
+  ...extra,
+});
+
+export function makeState({ admin = true } = {}) {
+  const userId = admin ? 'admin-1' : 'worker-1';
+  return {
+    admin,
+    user: {
+      id: userId,
+      email: admin ? 'admin@exemplo.test' : 'pipeiro@exemplo.test',
+      aud: 'authenticated',
+      role: 'authenticated',
+      user_metadata: { name: admin ? 'Administração' : 'Pipeiro' },
+      app_metadata: {},
+    },
+    snapshot: {
+      user_id: userId,
+      admin,
+      teams: [team('pipa-1', 'Pipa 1'), team('pipa-2', 'Pipa 2')],
+      members: admin ? [] : [{ user_id: userId, team_id: 'pipa-1' }],
+      jobs: [
+        job('j-today', today, 'Lavagem da Praça Central'),
+        job('j-late', daysAgo(3), 'Lavagem do Terminal'),
+      ],
+      visits: [],
+      returned: [],
+    },
+    saved: [],
+  };
+}
+
+const json = (route, body, status = 200) =>
+  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+export async function installFakeSupabase(page, state) {
+  const session = () => ({
+    access_token: 'fake-access-token',
+    refresh_token: 'fake-refresh-token',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: state.user,
+  });
+  await page.route(SUPABASE_URL + '/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    if (request.method() === 'OPTIONS')
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      });
+    if (path === '/auth/v1/settings') return json(route, { external: { google: false } });
+    if (path === '/auth/v1/token') {
+      const body = request.postDataJSON() || {};
+      if (body.password && body.password !== 'senha-correta')
+        return json(
+          route,
+          {
+            code: 'invalid_credentials',
+            error_code: 'invalid_credentials',
+            msg: 'Invalid login credentials',
+          },
+          400,
+        );
+      return json(route, session());
+    }
+    if (path === '/auth/v1/user') return json(route, state.user);
+    if (path === '/auth/v1/logout') return route.fulfill({ status: 204 });
+    if (path === '/rest/v1/members')
+      return json(route, [
+        { role: state.admin ? 'admin' : 'worker', display_name: state.user.user_metadata.name },
+      ]);
+    if (path === '/rest/v1/rpc/pipa_snapshot') return json(route, state.snapshot);
+    if (path === '/rest/v1/rpc/pipa_accounts') return json(route, []);
+    if (path === '/rest/v1/rpc/save_pipa_visit') {
+      const { p_data } = request.postDataJSON();
+      const visit = {
+        ...p_data,
+        author_id: state.user.id,
+        updated_by: state.user.id,
+        mutation_id: 'm',
+        created_at: now,
+        updated_at: new Date().toISOString(),
+      };
+      state.saved.push(visit);
+      state.snapshot.visits = [...state.snapshot.visits.filter((v) => v.id !== visit.id), visit];
+      return json(route, visit);
+    }
+    if (path.startsWith('/storage/v1/object/sign')) return json(route, []);
+    if (path.startsWith('/storage/v1/object/')) return json(route, { Key: path });
+    if (path.startsWith('/functions/v1/'))
+      return json(route, { error: 'indisponível no teste' }, 503);
+    return json(route, { message: 'rota não simulada: ' + path }, 404);
+  });
+}

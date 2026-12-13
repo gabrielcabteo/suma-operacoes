@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+import { installFakeSupabase, makeState } from './fake-supabase.mjs';
+
+async function login(page, state, password = 'senha-correta') {
+  await installFakeSupabase(page, state);
+  await page.goto('./');
+  await page.getByLabel('E-mail').fill(state.user.email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar no sistema' }).click();
+}
+
+test('senha errada mostra aviso e mantém a tela de login', async ({ page }) => {
+  await login(page, makeState(), 'errada');
+  await expect(page.getByRole('button', { name: 'Entrar no sistema' })).toBeVisible();
+  await expect(page.getByText(/senha|credenciais|inválid/i).first()).toBeVisible();
+});
+
+test('administrador vê a programação e as pendências em aberto', async ({ page }) => {
+  await login(page, makeState());
+  await expect(page.getByText('Lavagem da Praça Central').first()).toBeVisible();
+  const backlog = page.getByRole('region', { name: 'Pendências em aberto' });
+  await expect(backlog.getByText('Lavagem do Terminal')).toBeVisible();
+});
+
+test('pipeiro inicia e finaliza um serviço com água, reabastecimentos e justificativa', async ({
+  page,
+}) => {
+  const state = makeState({ admin: false });
+  await login(page, state);
+  const job = page.locator('article').filter({ hasText: 'Lavagem da Praça Central' });
+  await expect(job).toBeVisible();
+  await job.getByRole('button', { name: 'Iniciar serviço' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Iniciar serviço' }).click();
+  await expect.poll(() => state.saved.at(-1)?.status).toBe('in_progress');
+
+  // Sem água informada, a finalização é recusada e o serviço continua aberto.
+  if (!(await dialog.isVisible()))
+    await page
+      .getByRole('button', { name: /Continuar atendimento/ })
+      .first()
+      .click();
+  await dialog.getByRole('button', { name: 'Finalizar atendimento' }).click();
+  await expect(dialog.getByRole('button', { name: 'Finalizar atendimento' })).toBeVisible();
+  expect(state.saved.at(-1).status).toBe('in_progress');
+
+  await dialog.getByLabel(/Água utilizada/).fill('8000');
+  await dialog.getByLabel(/Reabastecimentos/).fill('0');
+  await dialog
+    .getByLabel(/Justificativa quando não houver foto/)
+    .fill('Câmera do celular com defeito hoje.');
+  await dialog.getByRole('button', { name: 'Finalizar atendimento' }).click();
+  await expect.poll(() => state.saved.at(-1)?.status).toBe('completed');
+  const saved = state.saved.at(-1);
+  expect(saved.water_liters).toBe(8000);
+  expect(saved.refills).toBe(0);
+  expect(saved.job_id).toBe('j-today');
+});
+
+test('sem internet o início fica na fila e é enviado ao reconectar', async ({ page, context }) => {
+  const state = makeState({ admin: false });
+  await login(page, state);
+  const job = page.locator('article').filter({ hasText: 'Lavagem da Praça Central' });
+  await job.getByRole('button', { name: 'Iniciar serviço' }).click();
+
+  await context.setOffline(true);
+  await page.getByRole('dialog').getByRole('button', { name: 'Iniciar serviço' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(state.saved).toHaveLength(0);
+
+  await context.setOffline(false);
+  await expect.poll(() => state.saved.at(-1)?.status).toBe('in_progress');
+  expect(state.saved).toHaveLength(1);
+});

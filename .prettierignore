@@ -2,3 +2,6 @@ pnpm-lock.yaml
 dist-pages
 node_modules
 public/*.html
+dist-e2e
+test-results
+playwright-report

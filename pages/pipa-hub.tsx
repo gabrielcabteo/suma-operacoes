@@ -46,6 +46,7 @@ import { HistoryDialog, JobDialog, ReprogramDialog } from './pipa-dialogs';
 const PipaAdmin = lazy(() => import('./pipa-admin'));
 const ImportDialog = lazy(() => import('./pipa-import'));
 import VisitDialog from './pipa-visit';
+import PushCard from './pipa-push-card';
 import { download } from './archive-format';
 import './field.css';
 import './pipa.css';
@@ -781,6 +782,7 @@ export default function PipaHub({
                         </div>
                       </div>
                     )}
+                    {tab === 'schedule' && <PushCard />}
                     {tab === 'schedule' && backlog.length > 0 && (
                       <section className="pp-backlog" aria-label="Pendências em aberto">
                         <header>

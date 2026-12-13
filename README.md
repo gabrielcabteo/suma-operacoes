@@ -20,6 +20,17 @@ O botão **Programação** do menu mostra um contador vermelho com o número de 
 
 O esquema está em `supabase/migrations/20261118232917_pipa_backlog_and_returns.sql` e deve ser aplicado **antes** de publicar a interface nova. Verificação: `node pages/pipa-backlog.test.mjs`.
 
+## Avisos de pendências (notificações push)
+
+Na **Programação**, o cartão **Avisos de pendências** ativa, testa e desativa, por aparelho, um resumo diário: todo dia às 7h05 (Brasília), quem tem serviços vencidos sem conclusão recebe uma notificação com o total e quantos são novos desde ontem. O administrador recebe o resumo das duas equipes; o pipeiro, o da própria equipe. Ao tocar, o app abre na programação.
+
+- Funciona no Android (Chrome/Edge/Firefox) e no computador. **No iPhone (iOS 16.4+), só com o app instalado na tela inicial.**
+- A regra das pendências é a mesma do app (`pipa_push_digest`). Sem pendências, nada é enviado.
+- O envio é feito pela função `supabase/functions/pipa-notify`, chamada pelo `pg_cron` (job `pipa-push-pendencias`) com um segredo guardado no Vault. As chaves VAPID também ficam no Vault, geradas pela própria função na primeira execução; nenhuma chave passa pelo navegador ou pelo repositório.
+- Cada conta pode ter até 5 aparelhos. Aparelhos que saíram (resposta 404/410 do serviço de push) ou com 10 falhas seguidas são removidos.
+- Para mudar o horário: `select cron.alter_job((select jobid from cron.job where jobname = 'pipa-push-pendencias'), schedule := '5 10 * * *');` (horário em UTC).
+- Verificação: `node pages/pipa-notify.test.mjs` e o teste de interface "ativa, testa e desativa os avisos".
+
 ## Indicadores por equipe
 
 Em **Resumo e CSV**, o administrador vê por equipe: programados (liberados e não cancelados do mês), concluídos e a porcentagem do programado, concluídos no prazo (até a data programada), atrasados em aberto, serviços extras, água e reabastecimentos. Cálculo em `teamIndicators` (`pages/pipa-model.mjs`), verificado por `node pages/pipa-indicators.test.mjs`.

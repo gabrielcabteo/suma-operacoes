@@ -30,7 +30,8 @@ export default tseslint.config(
   },
   {
     files: ['e2e/**/*.mjs', 'playwright.config.mjs', 'scripts/**/*.mjs'],
-    languageOptions: { globals: globals.node },
+    // Os testes também têm trechos que rodam dentro do navegador (addInitScript).
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
     files: ['public/sw.js'],

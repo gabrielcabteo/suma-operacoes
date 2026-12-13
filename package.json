@@ -10,7 +10,7 @@
     "build": "pnpm test && vite build --config pages/vite.config.ts",
     "build:pages": "pnpm build",
     "preview": "vite preview --config pages/vite.config.ts",
-    "test": "node scripts/check-migrations.mjs && node pages/field-model.test.mjs && node pages/pipa-model.test.mjs && node pages/pipa-backlog.test.mjs && node pages/pipa-indicators.test.mjs && node pages/pipa-location.test.mjs && node --test pages/auth-storage.test.mjs",
+    "test": "node scripts/check-migrations.mjs && node pages/field-model.test.mjs && node pages/pipa-model.test.mjs && node pages/pipa-backlog.test.mjs && node pages/pipa-indicators.test.mjs && node pages/pipa-location.test.mjs && node pages/pipa-notify.test.mjs && node --test pages/auth-storage.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,7 +20,8 @@
     "check:location": "node pages/pipa-location.test.mjs",
     "check:auth": "node --test pages/auth-storage.test.mjs",
     "check:migrations": "node scripts/check-migrations.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:notify": "node pages/pipa-notify.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0",

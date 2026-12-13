@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { completedVisit, installFakeSupabase, makeState } from './fake-supabase.mjs';
+import {
+  completedVisit,
+  fakeBrowserPush,
+  installFakeSupabase,
+  makeState,
+} from './fake-supabase.mjs';
 
 async function login(page, state, password = 'senha-correta') {
   await installFakeSupabase(page, state);
@@ -107,4 +112,26 @@ test('telas carregadas sob demanda: relatório Word e importação de Excel', as
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Relatório Word (.docx)' }).click();
   expect((await download).suggestedFilename()).toMatch(/^relatorio-lavagem-\d{4}-\d{2}\.docx$/);
+});
+
+test('ativa, testa e desativa os avisos de pendências neste aparelho', async ({
+  page,
+  context,
+}) => {
+  await fakeBrowserPush(context);
+  const state = makeState();
+  await login(page, state);
+  const card = page.getByRole('region', { name: 'Avisos de pendências' });
+  await card.getByRole('button', { name: 'Ativar avisos' }).click();
+  await expect(card.getByText('Avisos ativados neste aparelho.')).toBeVisible();
+  expect(state.push).toHaveLength(1);
+  expect(state.push[0].p_endpoint).toBe('https://push.example.test/sub/123');
+
+  await card.getByRole('button', { name: 'Enviar teste' }).click();
+  await expect(card.getByText(/Aviso de teste enviado/)).toBeVisible();
+  expect(state.notify).toEqual(['public-key', 'test']);
+
+  await card.getByRole('button', { name: 'Desativar' }).click();
+  await expect(card.getByRole('button', { name: 'Ativar avisos' })).toBeVisible();
+  expect(state.push).toHaveLength(0);
 });

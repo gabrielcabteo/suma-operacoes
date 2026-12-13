@@ -1,5 +1,36 @@
 // Simula o Supabase (Auth, REST e RPC) no navegador do teste. Nenhum dado real é usado.
 export const SUPABASE_URL = 'https://fake-supabase.test';
+// Chave pública P-256 de exemplo (65 bytes, formato do navegador).
+export const FAKE_VAPID_PUBLIC =
+  'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
+
+// O Chromium de teste não fala com o serviço de push real: simula a inscrição do navegador.
+export async function fakeBrowserPush(context) {
+  await context.grantPermissions(['notifications'], { origin: 'http://127.0.0.1:4173' });
+  await context.addInitScript(() => {
+    // O Chromium sem interface responde "denied" mesmo com a permissão concedida.
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Notification.requestPermission = async () => 'granted';
+    let current = null;
+    const endpoint = 'https://push.example.test/sub/123';
+    const make = (key) => ({
+      endpoint,
+      options: { applicationServerKey: key.buffer },
+      toJSON: () => ({ endpoint, keys: { p256dh: 'p'.repeat(40), auth: 'a'.repeat(16) } }),
+      unsubscribe: async () => {
+        current = null;
+        return true;
+      },
+    });
+    PushManager.prototype.subscribe = async function (options) {
+      current = make(options.applicationServerKey);
+      return current;
+    };
+    PushManager.prototype.getSubscription = async function () {
+      return current;
+    };
+  });
+}
 
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
   new Date(),
@@ -102,6 +133,8 @@ export function makeState({ admin = true } = {}) {
       returned: [],
     },
     saved: [],
+    push: [],
+    notify: [],
   };
 }
 
@@ -169,6 +202,20 @@ export async function installFakeSupabase(page, state) {
     }
     if (path.startsWith('/storage/v1/object/sign')) return json(route, []);
     if (path.startsWith('/storage/v1/object/')) return json(route, { Key: path });
+    if (path === '/functions/v1/pipa-notify') {
+      const { action } = request.postDataJSON();
+      state.notify.push(action);
+      if (action === 'public-key') return json(route, { publicKey: FAKE_VAPID_PUBLIC });
+      if (action === 'test') return json(route, { sent: 1, failed: 0, removed: 0 });
+    }
+    if (path === '/rest/v1/rpc/pipa_push_subscribe') {
+      state.push.push(request.postDataJSON());
+      return route.fulfill({ status: 204 });
+    }
+    if (path === '/rest/v1/rpc/pipa_push_unsubscribe') {
+      state.push = state.push.filter((p) => p.p_endpoint !== request.postDataJSON().p_endpoint);
+      return route.fulfill({ status: 204 });
+    }
     if (path.startsWith('/functions/v1/'))
       return json(route, { error: 'indisponível no teste' }, 503);
     return json(route, { message: 'rota não simulada: ' + path }, 404);

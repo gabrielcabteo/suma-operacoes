@@ -29,3 +29,31 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request).catch(async () => (await caches.match(OFFLINE)) || Response.error()),
   );
 });
+// Avisos de pendências enviados pela função pipa-notify.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'SUMA Lavagens', {
+      body: data.body || '',
+      tag: data.tag || 'pipa',
+      icon: new URL('app-icon-192.png', self.registration.scope).href,
+      badge: new URL('app-icon-192.png', self.registration.scope).href,
+      data: { url: data.url || self.registration.scope },
+    }),
+  );
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = event.notification.data?.url || self.registration.scope;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => w.url.startsWith(self.registration.scope));
+      return open ? open.focus() : self.clients.openWindow(target);
+    }),
+  );
+});
